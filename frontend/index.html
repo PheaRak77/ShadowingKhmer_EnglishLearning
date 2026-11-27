@@ -4,6 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#2563EB" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('sk_theme');
+          var isDark =
+            saved === 'dark' ||
+            (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
     <meta
       name="description"
       content="ShadowingKhmer — Practice English speaking with curated YouTube video stories, IPA phonetics, intonation guides, and natural Khmer translations."
@@ -98,6 +109,11 @@
         0% { transform: translateX(-100%); }
         100% { transform: translateX(220%); }
       }
+      html.dark .sk-boot-wrap { background: #0b1120; }
+      html.dark .sk-boot-card { background: #111827; border-color: #1e293b; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); }
+      html.dark .sk-boot-title { color: #f8fafc; }
+      html.dark .sk-boot-sub { color: #94a3b8; }
+      html.dark .sk-boot-bar { background: #1e293b; }
     </style>
   </head>
   <body class="bg-[#FAF9F6] text-slate-900 antialiased">

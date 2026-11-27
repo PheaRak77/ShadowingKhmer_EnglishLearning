@@ -39,6 +39,8 @@ import {
   SlidersHorizontal,
   Timer,
   Plus,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useAppContext } from './reducer/appReducer.js';
 import AllLessonsLibrary from './components/AllLessonsLibrary.jsx';
@@ -200,6 +202,7 @@ export default function App() {
   const {
     auth,
     googleClientId,
+    theme,
     appInitializing,
     isAuthModalOpen,
     activeScreen,
@@ -244,6 +247,36 @@ export default function App() {
     practiceMode,
     activeScreen,
     isAuthModalOpen,
+  };
+
+  // Sync dark mode class & mobile browser status bar color smoothly
+  useEffect(() => {
+    const root = document.documentElement;
+    const isDark = theme === 'dark';
+    root.classList.toggle('dark', isDark);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#0B1120' : '#2563EB');
+    }
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    const root = document.documentElement;
+    const runToggle = () => {
+      root.classList.add('theme-transitioning');
+      dispatch({ type: 'TOGGLE_THEME' });
+      window.setTimeout(() => {
+        root.classList.remove('theme-transitioning');
+      }, 360);
+    };
+
+    if (typeof document !== 'undefined' && typeof document.startViewTransition === 'function') {
+      try {
+        document.startViewTransition(runToggle);
+        return;
+      } catch {}
+    }
+    runToggle();
   };
 
   // Ultra-fast single-request boot via Vercel Edge CDN SWR cache (with silent cold-start retry)
@@ -1770,8 +1803,31 @@ export default function App() {
                 </div>
               )}
 
-          {/* Right: Clean Single-Line Account Controls (Desktop & Tablet) */}
+          {/* Right: Theme Toggle + Clean Single-Line Account Controls (Desktop & Tablet) */}
           <div className="hidden md:flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              className="relative w-9 h-9 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all duration-300 cursor-pointer overflow-hidden shrink-0"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              <Sun
+                className={`w-4 h-4 text-amber-500 absolute transition-all duration-300 ${
+                  theme === 'dark'
+                    ? 'rotate-0 scale-100 opacity-100'
+                    : '-rotate-90 scale-0 opacity-0'
+                }`}
+              />
+              <Moon
+                className={`w-4 h-4 text-slate-600 absolute transition-all duration-300 ${
+                  theme === 'dark'
+                    ? 'rotate-90 scale-0 opacity-0'
+                    : 'rotate-0 scale-100 opacity-100'
+                }`}
+              />
+            </button>
+
             {isGuest ? (
               <>
                 <button
@@ -1843,8 +1899,31 @@ export default function App() {
             )}
           </div>
 
-          {/* Mobile Compact Actions + Hamburger Menu (< md) */}
+          {/* Mobile Compact Actions + Theme Toggle + Hamburger Menu (< md) */}
           <div className="flex md:hidden items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              className="relative w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-700 flex items-center justify-center transition-all duration-300 cursor-pointer overflow-hidden shrink-0"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              <Sun
+                className={`w-4 h-4 text-amber-500 absolute transition-all duration-300 ${
+                  theme === 'dark'
+                    ? 'rotate-0 scale-100 opacity-100'
+                    : '-rotate-90 scale-0 opacity-0'
+                }`}
+              />
+              <Moon
+                className={`w-4 h-4 text-slate-600 absolute transition-all duration-300 ${
+                  theme === 'dark'
+                    ? 'rotate-90 scale-0 opacity-0'
+                    : 'rotate-0 scale-100 opacity-100'
+                }`}
+              />
+            </button>
+
             <button
               type="button"
               onClick={() =>

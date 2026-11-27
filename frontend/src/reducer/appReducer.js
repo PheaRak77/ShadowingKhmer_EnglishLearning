@@ -41,6 +41,16 @@ export const initialState = {
     },
   },
   googleClientId: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
+  theme: (() => {
+    try {
+      const saved = localStorage.getItem('sk_theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+      if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+        return 'dark';
+      }
+    } catch {}
+    return 'light';
+  })(),
   appInitializing: true,
   isAuthModalOpen: false,
   confirmDialog: {
@@ -198,6 +208,17 @@ export function appReducer(state, action) {
         ...state,
         googleClientId: action.payload,
       };
+
+    case 'TOGGLE_THEME': {
+      const nextTheme = state.theme === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem('sk_theme', nextTheme);
+      } catch {}
+      return {
+        ...state,
+        theme: nextTheme,
+      };
+    }
 
     case 'APP_INIT_DONE':
       return {
