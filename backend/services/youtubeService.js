@@ -299,12 +299,23 @@ async function fetchVideoTitleOembed(videoId) {
   }
 }
 
+// Strict English-only transcript validator (rejects Hindi/Devanagari, Thai, Chinese, Arabic, etc.)
+export function isValidEnglishTranscript(sentences) {
+  if (!Array.isArray(sentences) || sentences.length === 0) return false;
+  const combined = sentences.map((s) => String(s?.english_text || '')).join(' ');
+  const allLetters = combined.match(/\p{L}/gu) || [];
+  if (allLetters.length < 12) return false;
+  const latinLetters = combined.match(/[A-Za-z]/g) || [];
+  const latinRatio = latinLetters.length / allLetters.length;
+  return latinRatio >= 0.75;
+}
+
 export async function parsePrefetchedVtt(vttContent, videoId, prefetchedTitle = '') {
   if (!vttContent || typeof vttContent !== 'string' || !vttContent.trim()) {
     return null;
   }
   const sentences = parseVttAndMergeSentences(vttContent.slice(0, 500000));
-  if (!sentences || sentences.length === 0) {
+  if (!sentences || sentences.length === 0 || !isValidEnglishTranscript(sentences)) {
     return null;
   }
   sentences.videoTitle =
@@ -425,9 +436,12 @@ async function extractTranscriptViaGeminiCloud(videoId) {
   const canonicalUrl = `https://www.youtube.com/watch?v=${videoId}`;
   const titlePromise = fetchVideoTitleOembed(videoId);
 
-  const prompt = `Extract spoken English sentences (0s to 240s) from this YouTube video as strict JSON:
+  const prompt = `Listen to the spoken English audio (0s to 240s) of this YouTube video and transcribe it into strict JSON:
 {"sentences":[{"start_time":0.0,"end_time":4.0,"english_text":"..."}]}
-Split cleanly by sentence and keep timestamps accurate.`;
+CRITICAL RULES:
+- Output ONLY standard English using ASCII Latin letters (A-Z).
+- NEVER output Hindi, Devanagari, or any non-English script even if the video has an Indian accent.
+- Split cleanly by sentence and keep timestamps accurate.`;
 
   const callSingleModel = async (modelName, timeoutMs) => {
     const config = {
@@ -474,8 +488,8 @@ Split cleanly by sentence and keep timestamps accurate.`;
       .filter((s) => s.english_text && s.start_time <= MAX_VIDEO_DURATION_SECONDS)
       .slice(0, 100);
 
-    if (normalized.length === 0) {
-      throw new Error(`${modelName} returned 0 sentences`);
+    if (normalized.length === 0 || !isValidEnglishTranscript(normalized)) {
+      throw new Error(`${modelName} did not return valid English sentences`);
     }
     return { normalized, modelName };
   };
@@ -518,24 +532,21 @@ Split cleanly by sentence and keep timestamps accurate.`;
 }
 
 // Tier 0 (Recommended Cloud Production ~0.6s, never blocked by YouTube): Supadata Transcript API
-async function fetchTranscriptViaSupadata(videoId) {
-  const apiKey = (process.env.SUPADATA_API_KEY || '').trim();
-  if (!apiKey) return null;
-
-  const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
-  const titlePromise = fetchVideoTitleOembed(videoId);
+// Automatically rejects non-English auto-captions (e.g., Hindi Devanagari on Indian English channels)
+// and falls back to AI English speech-to-text (mode=generate) when needed.
+async function fetchSupadataSegments(apiKey, videoUrl, mode = 'auto') {
   const endpoint = `https://api.supadata.ai/v1/transcript?url=${encodeURIComponent(
     videoUrl
-  )}&lang=en&mode=auto`;
+  )}&lang=en&mode=${mode}`;
 
-  let res = await fetch(endpoint, {
+  const res = await fetch(endpoint, {
     headers: { 'x-api-key': apiKey },
     signal: AbortSignal.timeout(12000),
   });
 
   if (!res.ok && res.status !== 202) {
     const errText = await res.text().catch(() => '');
-    throw new Error(`Supadata HTTP ${res.status}: ${errText.slice(0, 120)}`);
+    throw new Error(`Supadata (${mode}) HTTP ${res.status}: ${errText.slice(0, 120)}`);
   }
 
   let data = await res.json();
@@ -566,10 +577,9 @@ async function fetchTranscriptViaSupadata(videoId) {
 
   const rawSegments = Array.isArray(data?.content) ? data.content : [];
   if (rawSegments.length === 0) {
-    throw new Error('Supadata returned 0 transcript segments');
+    throw new Error(`Supadata (${mode}) returned 0 transcript segments`);
   }
 
-  // Convert Supadata ms segments cleanly through our sentence-merging pipeline via synthetic VTT cues
   const formatVttTime = (sec) => {
     const clamped = Math.max(0, sec);
     const hrs = String(Math.floor(clamped / 3600)).padStart(2, '0');
@@ -596,12 +606,51 @@ async function fetchTranscriptViaSupadata(videoId) {
   ].join('\n');
 
   const sentences = parseVttAndMergeSentences(syntheticVtt);
-  if (!sentences || sentences.length === 0) {
-    throw new Error('Supadata produced 0 valid English sentences');
+  const detectedLang = String(data?.lang || '').toLowerCase();
+  return { sentences, detectedLang };
+}
+
+async function fetchTranscriptViaSupadata(videoId) {
+  const apiKey = (process.env.SUPADATA_API_KEY || '').trim();
+  if (!apiKey) return null;
+
+  const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+  const titlePromise = fetchVideoTitleOembed(videoId);
+
+  // Step 1: Fast native/auto mode
+  const autoResult = await fetchSupadataSegments(apiKey, videoUrl, 'auto');
+  const autoLangOk = !autoResult.detectedLang || autoResult.detectedLang.startsWith('en');
+
+  if (
+    autoLangOk &&
+    autoResult.sentences &&
+    autoResult.sentences.length > 0 &&
+    isValidEnglishTranscript(autoResult.sentences)
+  ) {
+    autoResult.sentences.videoTitle = (await titlePromise) || `English Lesson (${videoId})`;
+    return autoResult.sentences;
   }
 
-  sentences.videoTitle = (await titlePromise) || `English Lesson (${videoId})`;
-  return sentences;
+  // Step 2: Native YouTube caption was non-English (e.g., Hindi auto-captions on an English story).
+  // Force AI English speech-to-text transcription directly from the video's audio!
+  console.warn(
+    `⚠️ Supadata auto returned non-English transcript (lang="${
+      autoResult.detectedLang || 'unknown'
+    }") for ${videoId}; retrying with AI English transcription (mode=generate)...`
+  );
+  const genResult = await fetchSupadataSegments(apiKey, videoUrl, 'generate');
+  if (
+    genResult.sentences &&
+    genResult.sentences.length > 0 &&
+    isValidEnglishTranscript(genResult.sentences)
+  ) {
+    genResult.sentences.videoTitle = (await titlePromise) || `English Lesson (${videoId})`;
+    return genResult.sentences;
+  }
+
+  throw new Error(
+    `Supadata returned non-English captions (${autoResult.detectedLang || 'non-Latin script'})`
+  );
 }
 
 export async function fetchYoutubeCaptionsWithYtDlp(videoUrl, videoId) {
@@ -627,12 +676,15 @@ export async function fetchYoutubeCaptionsWithYtDlp(videoUrl, videoId) {
   try {
     const fastStart = Date.now();
     const fastSentences = await fetchCaptionsViaInnerTubeIOS(videoId);
-    console.log(
-      `⚡ InnerTube IOS extracted ${fastSentences.length} sentences for ${videoId} in ${
-        Date.now() - fastStart
-      }ms`
-    );
-    return fastSentences;
+    if (isValidEnglishTranscript(fastSentences)) {
+      console.log(
+        `⚡ InnerTube IOS extracted ${fastSentences.length} sentences for ${videoId} in ${
+          Date.now() - fastStart
+        }ms`
+      );
+      return fastSentences;
+    }
+    console.warn(`InnerTube IOS returned non-English script for ${videoId}; skipping.`);
   } catch (innerTubeErr) {
     console.warn(`InnerTube IOS skipped for ${videoId}:`, innerTubeErr.message);
   }
@@ -732,7 +784,7 @@ export async function fetchYoutubeCaptionsWithYtDlp(videoUrl, videoId) {
 
       const vttContent = await fs.readFile(path.join(tempDir, vttFile), 'utf-8');
       const sentences = parseVttAndMergeSentences(vttContent);
-      if (sentences && sentences.length > 0) {
+      if (sentences && sentences.length > 0 && isValidEnglishTranscript(sentences)) {
         sentences.videoTitle = videoTitle;
         return sentences;
       }

@@ -11,6 +11,7 @@ import {
   fetchYoutubeCaptionsWithYtDlp,
   parseManualTranscript,
   parsePrefetchedVtt,
+  isValidEnglishTranscript,
 } from '../services/youtubeService.js';
 import {
   generateLessonWithGemini,
@@ -249,27 +250,33 @@ export const LessonController = {
       return res.status(400).json({ error: 'Please provide a valid YouTube video URL.' });
     }
 
-    // Instant return (0.02s) if this user already created a lesson for this YouTube video (does not consume quota)
+    // Instant return (0.02s) if this user already created a valid English lesson for this video
     if (!manualTranscript) {
       try {
         const existing = await LessonModel.findExistingByVideoId(videoId, req.user.id);
         if (existing) {
-          if (isAdminUser && (typeof isPublic === 'boolean' || cefrLevel || tags)) {
-            const updatedMeta = await LessonModel.updateLessonLibraryMeta(existing.lesson.id, {
-              isPublic: typeof isPublic === 'boolean' ? isPublic : undefined,
-              cefrLevel,
-              tags,
-            });
-            if (updatedMeta) {
-              existing.lesson = { ...existing.lesson, ...updatedMeta };
+          if (!isValidEnglishTranscript(existing.sentences)) {
+            // Auto-clean previously cached non-English/broken lesson so it regenerates cleanly in English
+            await LessonModel.deleteById(existing.lesson.id, req.user.id, true).catch(() => {});
+            invalidateAllLessonCaches(existing.lesson.id);
+          } else {
+            if (isAdminUser && (typeof isPublic === 'boolean' || cefrLevel || tags)) {
+              const updatedMeta = await LessonModel.updateLessonLibraryMeta(existing.lesson.id, {
+                isPublic: typeof isPublic === 'boolean' ? isPublic : undefined,
+                cefrLevel,
+                tags,
+              });
+              if (updatedMeta) {
+                existing.lesson = { ...existing.lesson, ...updatedMeta };
+              }
             }
+            console.log(`⚡ Instant cache hit from PostgreSQL for video ${videoId}`);
+            const [healed, quota] = await Promise.all([
+              healMissingKhmerTranslations(existing),
+              LimitModel.getUserQuotaStatus(req.user.id, req.user.role),
+            ]);
+            return res.status(200).json({ ...healed, quota });
           }
-          console.log(`⚡ Instant cache hit from PostgreSQL for video ${videoId}`);
-          const [healed, quota] = await Promise.all([
-            healMissingKhmerTranslations(existing),
-            LimitModel.getUserQuotaStatus(req.user.id, req.user.role),
-          ]);
-          return res.status(200).json({ ...healed, quota });
         }
       } catch {}
     }
@@ -301,6 +308,12 @@ export const LessonController = {
 
       if (!extractedSentences) {
         extractedSentences = await fetchYoutubeCaptionsWithYtDlp(videoUrl, videoId);
+      }
+      if (!isValidEnglishTranscript(extractedSentences)) {
+        return res.status(422).json({
+          error:
+            'Only English YouTube videos are supported (non-English captions detected). Please paste an English video link.',
+        });
       }
       console.log(
         `⚡ Extracted ${extractedSentences.length} sentences (up to 4 min) for ${videoId} in ${(
