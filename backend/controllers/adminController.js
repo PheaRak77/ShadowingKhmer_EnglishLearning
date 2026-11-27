@@ -8,6 +8,7 @@ export const AdminController = {
   // GET /api/admin/overview
   async getDashboardOverview(req, res) {
     try {
+      await LessonModel.purgeExpiredStudentLessonsIfDue();
       const [stats, rawUsers, lessons, studentLimit] = await Promise.all([
         AdminModel.getPlatformStats(),
         AdminModel.getAllUsersWithActivity(),

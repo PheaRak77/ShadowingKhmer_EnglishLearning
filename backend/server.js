@@ -7,6 +7,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { ensureSchemaUpToDate } from './config/db.js';
+import { LessonModel, STUDENT_LESSON_RETENTION_DAYS } from './models/lessonModel.js';
 import authRoutes from './routes/authRoutes.js';
 import lessonRoutes from './routes/lessonRoutes.js';
 import vocabularyRoutes from './routes/vocabularyRoutes.js';
@@ -96,7 +97,20 @@ if (fs.existsSync(frontendDistPath)) {
   });
 }
 
-ensureSchemaUpToDate().then(() => {
+ensureSchemaUpToDate().then(async () => {
+  // Run 7-day student lesson auto-cleanup on startup and every hour (strictly student personal lessons only)
+  try {
+    const purged = await LessonModel.purgeExpiredStudentLessons(STUDENT_LESSON_RETENTION_DAYS);
+    if (purged > 0) {
+      console.log(`🧹 Startup cleanup: removed ${purged} expired student lesson(s) (> ${STUDENT_LESSON_RETENTION_DAYS} days).`);
+    }
+  } catch (err) {
+    console.warn('Startup student cleanup warning:', err.message);
+  }
+  setInterval(() => {
+    LessonModel.purgeExpiredStudentLessons(STUDENT_LESSON_RETENTION_DAYS).catch(() => {});
+  }, 60 * 60 * 1000);
+
   const server = app.listen(PORT, () => {
     console.log(`🚀 Khmer-English Shadowing MVC Backend running on http://localhost:${PORT}`);
   });

@@ -1,6 +1,41 @@
 import { pool } from '../config/db.js';
 
+export const STUDENT_LESSON_RETENTION_DAYS = 7;
+
+let lastStudentPurgeAt = 0;
+
 export const LessonModel = {
+  // Auto-remove personal video lessons older than 7 days — STRICTLY for 'student' role only (never Admin lessons)
+  async purgeExpiredStudentLessons(retentionDays = STUDENT_LESSON_RETENTION_DAYS) {
+    const safeDays = Math.max(1, parseInt(retentionDays, 10) || STUDENT_LESSON_RETENTION_DAYS);
+    const res = await pool.query(
+      `DELETE FROM lessons
+       WHERE user_id IN (SELECT id FROM users WHERE role = 'student')
+         AND is_public = FALSE
+         AND created_at < NOW() - ($1::int * INTERVAL '1 day')
+       RETURNING id`,
+      [safeDays]
+    );
+    return res.rowCount || 0;
+  },
+
+  // Throttled helper (runs at most once every 10 minutes on traffic so Render Free stays clean even across sleeps)
+  async purgeExpiredStudentLessonsIfDue() {
+    const now = Date.now();
+    if (now - lastStudentPurgeAt < 10 * 60 * 1000) return 0;
+    lastStudentPurgeAt = now;
+    try {
+      const deletedCount = await this.purgeExpiredStudentLessons(STUDENT_LESSON_RETENTION_DAYS);
+      if (deletedCount > 0) {
+        console.log(`🧹 Auto-removed ${deletedCount} expired student lesson(s) older than ${STUDENT_LESSON_RETENTION_DAYS} days.`);
+      }
+      return deletedCount;
+    } catch (err) {
+      console.warn('Student 7-day cleanup warning:', err.message);
+      return 0;
+    }
+  },
+
   async findExistingByVideoId(videoId, userId) {
     const res = await pool.query(
       'SELECT id FROM lessons WHERE video_id = $1 AND user_id = $2 ORDER BY id DESC LIMIT 1',
@@ -14,6 +49,7 @@ export const LessonModel = {
     const result = await pool.query(
       `SELECT l.id, l.user_id, l.video_url, l.video_id, l.title, l.created_at,
               l.is_public, l.cefr_level, l.tags, l.view_count,
+              (l.created_at + INTERVAL '7 days') AS expires_at,
               COUNT(DISTINCT s.id)::int AS sentence_count
        FROM lessons l
        LEFT JOIN sentences s ON s.lesson_id = l.id

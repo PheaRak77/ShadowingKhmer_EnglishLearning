@@ -12,6 +12,7 @@ import {
   PlusCircle,
   Pencil,
   Trash2,
+  Youtube,
 } from 'lucide-react';
 import { useAppContext } from '../reducer/appReducer.js';
 
@@ -175,16 +176,32 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
             </p>
           </div>
 
-          {isAdmin && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
             <button
               type="button"
-              onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' })}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer shrink-0 whitespace-nowrap"
+              onClick={() =>
+                dispatch({
+                  type: 'SHADOWING_UPDATE',
+                  payload: { showYoutubeCreator: true },
+                })
+              }
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-800 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap"
             >
-              <PlusCircle className="w-4 h-4" />
-              <span>Add Video in Admin</span>
+              <Youtube className="w-4 h-4 text-rose-500 shrink-0" />
+              <span>Paste YouTube Link</span>
             </button>
-          )}
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' })}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Add in Admin</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Switcher Tabs + Level Filter + Search */}

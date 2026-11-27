@@ -46,6 +46,7 @@ import ShadowingControls from './components/ShadowingControls.jsx';
 import ShadowingSpotlightCard from './components/ShadowingSpotlightCard.jsx';
 import ShadowingRightPanel from './components/ShadowingRightPanel.jsx';
 import ConfirmModal from './components/ConfirmModal.jsx';
+import CreateLessonModal from './components/CreateLessonModal.jsx';
 import Footer from './components/Footer.jsx';
 import { ensureGoogleGsiLoaded } from './utils/googleGsi.js';
 
@@ -1635,17 +1636,40 @@ export default function App() {
           {/* My Lessons Floating Glass Dropdown (Shared for Mobile & Desktop) */}
           {isLessonsDrawerOpen && (
             <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-6 top-16 sm:top-14 sm:w-96 rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-200/90 shadow-2xl p-3.5 z-50">
-                  <div className="flex items-center justify-between px-1 pb-2.5 border-b border-slate-100">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      My Saved Lessons ({lessonsList.length})
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => dispatch({ type: 'TOGGLE_LESSONS_DRAWER', payload: false })}
-                      className="text-slate-400 hover:text-slate-600 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
+                  <div className="flex items-center justify-between gap-2 px-1 pb-2.5 border-b border-slate-100">
+                    <div className="min-w-0">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                        My Saved Lessons ({lessonsList.length})
+                      </span>
+                      {!isAdmin && (
+                        <div className="text-[10px] font-medium text-blue-600 mt-0.5">
+                          Student videos auto-remove after 7 days
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          dispatch({ type: 'TOGGLE_LESSONS_DRAWER', payload: false });
+                          dispatch({
+                            type: 'SHADOWING_UPDATE',
+                            payload: { showYoutubeCreator: true },
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold cursor-pointer"
+                      >
+                        <Youtube className="w-3.5 h-3.5" />
+                        <span>New</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => dispatch({ type: 'TOGGLE_LESSONS_DRAWER', payload: false })}
+                        className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Search Input inside My Lessons */}
@@ -1674,41 +1698,61 @@ export default function App() {
                   </div>
 
                   <div className="max-h-72 overflow-y-auto smooth-scroll space-y-1.5 pr-0.5">
-                    {filteredMyLessons.map((item) => (
-                      <div
-                        key={item.id}
-                        onClick={() => loadLessonById(item.id, null, item.title)}
-                        className={`group w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all cursor-pointer ${
-                          currentLesson?.id === item.id
-                            ? 'bg-blue-50 text-[#2563EB] font-semibold border border-blue-200'
-                            : 'hover:bg-slate-50 text-slate-700 border border-transparent'
-                        }`}
-                      >
-                        <div className="truncate flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm truncate">{item.title}</div>
-                          <div className="text-[11px] text-slate-400">
-                            Video ID: {item.video_id}
+                    {filteredMyLessons.map((item) => {
+                      const daysLeft =
+                        !isAdmin && item.created_at
+                          ? Math.max(
+                              0,
+                              Math.ceil(
+                                (new Date(item.created_at).getTime() +
+                                  7 * 24 * 60 * 60 * 1000 -
+                                  Date.now()) /
+                                  (24 * 60 * 60 * 1000)
+                              )
+                            )
+                          : null;
+
+                      return (
+                        <div
+                          key={item.id}
+                          onClick={() => loadLessonById(item.id, null, item.title)}
+                          className={`group w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                            currentLesson?.id === item.id
+                              ? 'bg-blue-50 text-[#2563EB] font-semibold border border-blue-200'
+                              : 'hover:bg-slate-50 text-slate-700 border border-transparent'
+                          }`}
+                        >
+                          <div className="truncate flex-1 min-w-0">
+                            <div className="text-xs sm:text-sm truncate">{item.title}</div>
+                            <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                              <span>{item.sentence_count ?? 0} sents</span>
+                              {daysLeft !== null && (
+                                <span
+                                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-semibold ${
+                                    daysLeft <= 1
+                                      ? 'bg-amber-50 text-amber-700'
+                                      : 'bg-slate-100 text-slate-500'
+                                  }`}
+                                >
+                                  {daysLeft === 0 ? 'Expires today' : `${daysLeft}d left`}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => handleDeleteOwnLesson(e, item)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              title="Remove this lesson"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {item.sentence_count !== undefined && (
-                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                              {item.sentence_count} sents
-                            </span>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={(e) => handleDeleteOwnLesson(e, item)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                            title="Remove this lesson"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
 
                     {filteredMyLessons.length === 0 && (
                       <div className="py-6 text-center text-xs text-slate-400">
@@ -2057,11 +2101,11 @@ export default function App() {
             <>
             {/* =========================================================
                 IMAGE-1 STYLE WORKSPACE SUB-HEADER BAR
-                (Back + Lesson Title | Mode Segmented Pill | Live Timer)
+                (Back + Lesson Title | Mode Segmented Pill | New Video + Timer)
             ========================================================= */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-              {/* Left: Back Arrow + Paste YouTube Link Toggle + Lesson Title */}
-              <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial sm:max-w-[36%]">
+              {/* Left: Clean Back Arrow + Lesson Title */}
+              <div className="flex items-center gap-2.5 min-w-0 flex-1 sm:flex-initial sm:max-w-[36%]">
                 <button
                   type="button"
                   onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' })}
@@ -2069,25 +2113,6 @@ export default function App() {
                   title="Back to All Lessons"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    dispatch({
-                      type: 'SHADOWING_UPDATE',
-                      payload: { showYoutubeCreator: !shadowing.showYoutubeCreator },
-                    })
-                  }
-                  className={`h-8 px-2.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer shrink-0 ${
-                    shadowing.showYoutubeCreator || creatingLesson
-                      ? 'bg-rose-50 border-rose-200 text-rose-600'
-                      : 'bg-white border-slate-200/90 hover:border-blue-300 text-slate-600 hover:text-[#2563EB]'
-                  }`}
-                  title="Create a lesson from a YouTube URL"
-                >
-                  <Youtube className="w-3.5 h-3.5 text-rose-500" />
-                  <Plus className="w-3 h-3 -ml-0.5" />
                 </button>
 
                 <h1
@@ -2098,7 +2123,7 @@ export default function App() {
                 </h1>
               </div>
 
-              {/* Center: Segmented Practice Mode Pill Bar (Matches Image 1) */}
+              {/* Center: Segmented Practice Mode Pill Bar */}
               <div className="order-3 sm:order-2 w-full sm:w-auto flex justify-center">
                 <div className="inline-flex items-center gap-0.5 p-1 rounded-full bg-white border border-slate-200/90 shadow-sm overflow-x-auto max-w-full">
                   {[
@@ -2128,8 +2153,23 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Right: Live Session Timer Pill (Matches Image 1 "⏱ 02:55") */}
+              {/* Right: Clear "Paste Link" Button + Live Session Timer Pill */}
               <div className="order-2 sm:order-3 flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    dispatch({
+                      type: 'SHADOWING_UPDATE',
+                      payload: { showYoutubeCreator: true },
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200/90 hover:border-rose-200 hover:bg-rose-50/70 text-slate-700 hover:text-rose-700 text-xs font-semibold shadow-sm transition-all cursor-pointer whitespace-nowrap"
+                  title="Paste a YouTube link to create a new lesson"
+                >
+                  <Youtube className="w-3.5 h-3.5 text-rose-500" />
+                  <span className="hidden sm:inline">Paste Link</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => dispatch({ type: 'SHADOWING_TOGGLE_TIMER' })}
@@ -2153,162 +2193,6 @@ export default function App() {
                 </button>
               </div>
             </div>
-
-            {/* Collapsible YouTube Link Creator Bar (Opens on "+ YouTube" click or while creating) */}
-            {(shadowing.showYoutubeCreator || creatingLesson) && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm animate-fade-in-up">
-                <div className="flex items-center justify-between gap-2 mb-2.5">
-                  <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Youtube className="w-4 h-4 text-rose-500" />
-                    <span>Create Custom Lesson from YouTube Link (up to 4 min)</span>
-                  </span>
-                  {!creatingLesson && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        dispatch({
-                          type: 'SHADOWING_UPDATE',
-                          payload: { showYoutubeCreator: false },
-                        })
-                      }
-                      className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-
-                <form
-                  onSubmit={handleCreateLesson}
-                  className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3"
-                >
-                  <div className="relative flex-1">
-                    <Youtube className="w-5 h-5 text-rose-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="Paste any YouTube video or Short URL (supports up to 4-minute videos)..."
-                      value={videoUrlInput}
-                      onChange={(e) =>
-                        dispatch({ type: 'SET_VIDEO_URL_INPUT', payload: e.target.value })
-                      }
-                      disabled={creatingLesson}
-                      className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-xs sm:text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-[#2563EB] transition-all"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={!isGuest && (creatingLesson || !videoUrlInput.trim())}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 disabled:opacity-70 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer shrink-0"
-                  >
-                    {creatingLesson ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Processing {createProgress}%</span>
-                      </>
-                    ) : isGuest ? (
-                      <>
-                        <Lock className="w-4 h-4" />
-                        <span>Sign in to Create</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4" />
-                        <span>Create Lesson</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-
-                {!isGuest && auth.user?.role === 'student' && studentQuota && !studentQuota.isUnlimited && (
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs px-1">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold border ${
-                        studentQuota.remaining > 0
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-amber-50 text-amber-800 border-amber-200'
-                      }`}
-                    >
-                      YouTube Link Quota: {studentQuota.remaining} / {studentQuota.maxLessons} remaining
-                      <span className="font-normal text-slate-500">
-                        ({studentQuota.maxLessons} video{studentQuota.maxLessons === 1 ? '' : 's'} per{' '}
-                        {studentQuota.windowDays} day{studentQuota.windowDays === 1 ? '' : 's'})
-                      </span>
-                    </span>
-                    {studentQuota.remaining === 0 && studentQuota.nextResetAt && (
-                      <span className="text-[11px] font-medium text-amber-700">
-                        Next link available:{' '}
-                        {new Date(studentQuota.nextResetAt).toLocaleString()}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {/* Animated 3-Step Loading Percentage Card */}
-                {creatingLesson && (
-                  <div className="mt-4 p-4 sm:p-5 rounded-2xl border border-blue-200/80 bg-gradient-to-br from-blue-50/80 via-white to-indigo-50/70 shadow-sm space-y-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="relative flex h-3 w-3">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-500 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-3 w-3 bg-[#2563EB]"></span>
-                        </span>
-                        <span className="text-xs sm:text-sm font-bold text-slate-800">
-                          {createProgress < 35
-                            ? 'Step 1/3: Connecting to YouTube video...'
-                            : createProgress < 75
-                            ? 'Step 2/3: Processing captions & Khmer translation...'
-                            : 'Step 3/3: Preparing your interactive lesson...'}
-                        </span>
-                      </div>
-                      <span className="text-base sm:text-lg font-extrabold text-[#2563EB] tabular-nums">
-                        {createProgress}%
-                      </span>
-                    </div>
-
-                    <div className="relative w-full h-3 bg-slate-200/70 rounded-full overflow-hidden">
-                      <div
-                        className="relative h-full bg-gradient-to-r from-[#2563EB] via-indigo-500 to-purple-500 rounded-full transition-all duration-500 ease-out overflow-hidden"
-                        style={{ width: `${createProgress}%` }}
-                      >
-                        <div className="absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-0.5">
-                      {[
-                        { label: '1. Video', min: 0, doneAt: 35 },
-                        { label: '2. Processing', min: 35, doneAt: 75 },
-                        { label: '3. Prepare Lesson', min: 75, doneAt: 100 },
-                      ].map((step) => {
-                        const done = createProgress >= step.doneAt;
-                        const active = createProgress >= step.min && !done;
-                        return (
-                          <div
-                            key={step.label}
-                            className={`px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all duration-300 ${
-                              done
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 shadow-sm'
-                                : active
-                                ? 'bg-blue-50 text-[#2563EB] border-blue-300 shadow-sm scale-[1.02]'
-                                : 'bg-white/80 text-slate-400 border-slate-200/70'
-                            }`}
-                          >
-                            {done ? (
-                              <Check className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
-                            ) : active ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 text-[#2563EB]" />
-                            ) : (
-                              <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0" />
-                            )}
-                            <span className="truncate">{step.label}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
 
             {/* Slim Dismissible Notification Toast */}
             {notification && (
@@ -3057,6 +2941,11 @@ export default function App() {
           </Suspense>
         </div>
       )}
+
+      {/* =========================================================
+          CUSTOM SHADOWINGKHMER YOUTUBE LINK CREATOR MODAL
+      ========================================================= */}
+      <CreateLessonModal onSubmit={handleCreateLesson} />
 
       {/* =========================================================
           CUSTOM SHADOWINGKHMER CONFIRMATION MODAL (DELETE / ACTION)

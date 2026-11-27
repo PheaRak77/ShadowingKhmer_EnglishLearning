@@ -75,6 +75,10 @@ export const LessonController = {
   // GET /api/lessons
   async getUserLessons(req, res) {
     try {
+      // Ensure expired student personal lessons (> 7 days old) are cleaned up automatically
+      if (req.user.role === 'student') {
+        await LessonModel.purgeExpiredStudentLessonsIfDue();
+      }
       const [lessons, quota] = await Promise.all([
         LessonModel.findAllByUserId(req.user.id),
         LimitModel.getUserQuotaStatus(req.user.id, req.user.role),

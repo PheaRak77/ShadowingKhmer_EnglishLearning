@@ -300,8 +300,8 @@ export const initialState = {
     duration: 0,
     repeatCount: 1, // 1 | 2 | 3 | 0 (0 = infinite loop)
     currentRepeat: 1,
-    pauseMode: 'pause_to_speak', // 'pause_to_speak' | 'auto_continue' | 'manual_stop'
-    pauseExtraPercent: 50, // 0 | 25 | 50 | 75 | 100
+    pauseMode: 'auto_continue', // Always auto-continue smoothly
+    pauseExtraPercent: 0,
     isWaitingToSpeak: false,
     speakCountdownRemaining: 0,
     speakCountdownTotal: 0,
@@ -1121,6 +1121,7 @@ export function appReducer(state, action) {
         ...state,
         creatingLesson: false,
         createProgress: 100,
+        activeScreen: 'workspace',
         videoUrlInput: '',
         currentLesson: lesson,
         sentences,

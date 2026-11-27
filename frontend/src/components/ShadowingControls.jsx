@@ -7,11 +7,9 @@ import {
   Pause,
   Gauge,
   Repeat,
-  Timer,
   ChevronDown,
   Captions,
-  Mic,
-  FastForward,
+  PlayCircle,
 } from 'lucide-react';
 import { useAppContext } from '../reducer/appReducer.js';
 
@@ -22,20 +20,12 @@ const REPEAT_OPTIONS = [
   { value: 3, label: '×3', desc: 'Repeat 3 times' },
   { value: 0, label: '∞', desc: 'Loop sentence forever' },
 ];
-const MODE_OPTIONS = [
-  { value: 'pause_to_speak', label: 'Pause to speak', desc: 'Auto-pause after each sentence so you can shadow' },
-  { value: 'auto_continue', label: 'Auto-continue', desc: 'Play continuously without pausing' },
-  { value: 'manual_stop', label: 'Manual stop', desc: 'Pause after each sentence until you press Space' },
-];
-const PAUSE_PERCENT_OPTIONS = [0, 25, 50, 75, 100];
 
 function ShadowingControls({
-  activeSentence,
   onPrev,
   onReplay,
   onTogglePlay,
   onNext,
-  onSkipPause,
   onChangePlaybackRate,
 }) {
   const { state, dispatch } = useAppContext();
@@ -50,12 +40,6 @@ function ShadowingControls({
     isPlaying,
     repeatCount,
     currentRepeat,
-    pauseMode,
-    pauseExtraPercent,
-    isWaitingToSpeak,
-    speakCountdownRemaining,
-    speakCountdownTotal,
-    playWhileSpeaking,
     openMenu,
     showShortcutsHint,
   } = shadowing;
@@ -67,37 +51,23 @@ function ShadowingControls({
     });
   };
 
-  // Sentence duration and computed pause window for caption
-  const sentDuration = activeSentence
-    ? Math.max(1.2, Number((activeSentence.end_time - activeSentence.start_time).toFixed(1)))
-    : 3.0;
-  const computedPauseSec = Number((sentDuration * (1 + pauseExtraPercent / 100)).toFixed(1));
-
-  // Top progress bar percentage
-  const sentenceProgressPct = isWaitingToSpeak && speakCountdownTotal > 0
-    ? Math.max(0, Math.min(100, Math.round((speakCountdownRemaining / speakCountdownTotal) * 100)))
-    : sentences.length > 0
-    ? Math.round((activeSentenceIndex / sentences.length) * 100)
-    : 0;
+  const sentenceProgressPct =
+    sentences.length > 0 ? Math.round((activeSentenceIndex / sentences.length) * 100) : 0;
 
   const activeRepeatLabel =
     REPEAT_OPTIONS.find((r) => r.value === repeatCount)?.label || '×1';
-  const activeModeLabel =
-    MODE_OPTIONS.find((m) => m.value === pauseMode)?.label || 'Pause to speak';
 
   return (
     <div className="relative bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-visible">
-      {/* Slim Top Progress Track (matches reference blue progress accent) */}
+      {/* Slim Top Progress Track */}
       <div className="h-1 w-full bg-slate-100 rounded-t-2xl overflow-hidden">
         <div
-          className={`h-full transition-all duration-200 ${
-            isWaitingToSpeak ? 'bg-emerald-500' : 'bg-[#2563EB]'
-          }`}
+          className="h-full bg-[#2563EB] transition-all duration-200"
           style={{ width: `${sentenceProgressPct}%` }}
         />
       </div>
 
-      {/* Main Transport + Pacing Controls Row */}
+      {/* Main Transport + Speed / Repeat / Auto-continue Controls Row */}
       <div className="px-3 sm:px-4 pt-3 pb-2.5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
         {/* 1. Previous Sentence */}
         <button
@@ -153,7 +123,6 @@ function ShadowingControls({
           </span>
         </button>
 
-        {/* Subtle Divider on wider screens */}
         <div className="hidden sm:block h-6 w-px bg-slate-200/80 mx-0.5" />
 
         {/* 5. Speed Selector Dropdown */}
@@ -243,100 +212,16 @@ function ShadowingControls({
           )}
         </div>
 
-        {/* 7. Shadowing Mode Dropdown (Pause to speak / Auto-continue / Manual stop) */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => toggleMenu('mode')}
-            className={`h-9 px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
-              openMenu === 'mode'
-                ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]'
-                : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-            }`}
-            title="Shadowing pacing mode"
-          >
-            <Timer className="w-3.5 h-3.5 text-slate-400" />
-            <span className="whitespace-nowrap">{activeModeLabel}</span>
-            <ChevronDown className="w-3 h-3 text-slate-400" />
-          </button>
+        {/* 7. Clean Auto-continue Badge (Only Mode Saved) */}
+        <span
+          className="h-9 px-3 rounded-xl border border-blue-200/80 bg-blue-50/70 text-[#2563EB] text-xs font-semibold inline-flex items-center gap-1.5 select-none"
+          title="Plays continuously sentence by sentence"
+        >
+          <PlayCircle className="w-3.5 h-3.5" />
+          <span className="whitespace-nowrap">Auto-continue</span>
+        </span>
 
-          {openMenu === 'mode' && (
-            <div className="absolute right-0 sm:left-0 top-11 z-40 w-64 rounded-xl bg-white border border-slate-200 shadow-xl p-1.5 space-y-0.5">
-              {MODE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() =>
-                    dispatch({
-                      type: 'SHADOWING_UPDATE',
-                      payload: {
-                        pauseMode: opt.value,
-                        playWhileSpeaking: opt.value === 'auto_continue' ? playWhileSpeaking : false,
-                        isWaitingToSpeak: false,
-                        openMenu: null,
-                      },
-                    })
-                  }
-                  className={`w-full text-left px-3 py-2 rounded-lg transition-colors cursor-pointer ${
-                    pauseMode === opt.value
-                      ? 'bg-blue-50 text-[#2563EB]'
-                      : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="text-xs font-bold">{opt.label}</div>
-                  <div className="text-[10px] text-slate-400 leading-snug mt-0.5">
-                    {opt.desc}
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* 8. Extra Pause Buffer Dropdown (+50%) when Pause to speak is selected */}
-        {pauseMode === 'pause_to_speak' && !playWhileSpeaking && (
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => toggleMenu('pausePct')}
-              className={`h-9 px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 transition-all cursor-pointer ${
-                openMenu === 'pausePct'
-                  ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]'
-                  : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-              }`}
-              title="Extra pause time to repeat the sentence"
-            >
-              <span>+{pauseExtraPercent}%</span>
-              <ChevronDown className="w-3 h-3 text-slate-400" />
-            </button>
-
-            {openMenu === 'pausePct' && (
-              <div className="absolute right-0 top-11 z-40 w-28 rounded-xl bg-white border border-slate-200 shadow-xl p-1.5 space-y-0.5">
-                {PAUSE_PERCENT_OPTIONS.map((pct) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    onClick={() =>
-                      dispatch({
-                        type: 'SHADOWING_UPDATE',
-                        payload: { pauseExtraPercent: pct, openMenu: null },
-                      })
-                    }
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                      pauseExtraPercent === pct
-                        ? 'bg-blue-50 text-[#2563EB]'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    +{pct}%
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* 9. Keyboard Shortcuts / Caption Helper Toggle */}
+        {/* 8. Keyboard Shortcuts Helper Toggle */}
         <button
           type="button"
           onClick={() =>
@@ -356,47 +241,15 @@ function ShadowingControls({
         </button>
       </div>
 
-      {/* Centered Status / Pause-to-Speak Calculation Caption (Exact Image 1 detail!) */}
+      {/* Centered Clean Status Caption */}
       <div className="px-4 pb-2.5 text-center">
-        {isWaitingToSpeak ? (
-          <div className="inline-flex flex-wrap items-center justify-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
-            </span>
-            <Mic className="w-3.5 h-3.5" />
-            <span>
-              Your turn! Speak now · {speakCountdownRemaining.toFixed(1)}s
-            </span>
-            <button
-              type="button"
-              onClick={onSkipPause}
-              className="ml-1 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-white hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-emerald-800 cursor-pointer"
-            >
-              <span>Next</span>
-              <FastForward className="w-3 h-3" />
-            </button>
-          </div>
-        ) : playWhileSpeaking ? (
-          <p className="text-[11px] text-slate-400 font-medium">
-            Simultaneous shadowing ON · video keeps playing while you speak along
-          </p>
-        ) : pauseMode === 'pause_to_speak' ? (
-          <p className="text-[11px] text-slate-400 font-medium">
-            Pause = sentence length + {pauseExtraPercent}% · this one:{' '}
-            <span className="text-slate-600 font-semibold">{sentDuration}s</span> →{' '}
-            <span className="text-slate-600 font-semibold">{computedPauseSec}s</span>
-          </p>
-        ) : pauseMode === 'manual_stop' ? (
-          <p className="text-[11px] text-slate-400 font-medium">
-            Manual stop · pauses after each sentence · press <span className="font-semibold text-slate-600">Space</span> or{' '}
-            <span className="font-semibold text-slate-600">→</span> when ready
-          </p>
-        ) : (
-          <p className="text-[11px] text-slate-400 font-medium">
-            Auto-continue · plays sentence by sentence without pausing
-          </p>
-        )}
+        <p className="text-[11px] text-slate-400 font-medium">
+          {repeatCount === 0
+            ? 'Looping current sentence · switch to ×1 to auto-continue'
+            : repeatCount > 1
+            ? `Repeating each sentence ×${repeatCount} before auto-continuing`
+            : 'Auto-continue · plays sentence by sentence smoothly'}
+        </p>
 
         {showShortcutsHint && (
           <div className="mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
@@ -430,4 +283,3 @@ function ShadowingControls({
 }
 
 export default memo(ShadowingControls);
-
