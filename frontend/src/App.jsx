@@ -40,7 +40,7 @@ import {
   Timer,
   Plus,
 } from 'lucide-react';
-import { useAppContext, DEMO_LESSON_DATA } from './reducer/appReducer.js';
+import { useAppContext } from './reducer/appReducer.js';
 import AllLessonsLibrary from './components/AllLessonsLibrary.jsx';
 import ShadowingControls from './components/ShadowingControls.jsx';
 import ShadowingSpotlightCard from './components/ShadowingSpotlightCard.jsx';
@@ -679,14 +679,8 @@ export default function App() {
 
   const loadLessonById = async (lessonId, tokenOverride, lessonTitle = '') => {
     playerRef.current = null;
-    if (lessonId === 0) {
-      dispatch({ type: 'LOAD_LESSON_START', payload: lessonTitle || DEMO_LESSON_DATA.lesson.title });
-      setTimeout(() => {
-        dispatch({
-          type: 'LOAD_LESSON_SUCCESS',
-          payload: DEMO_LESSON_DATA,
-        });
-      }, 220);
+    if (!lessonId) {
+      dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' });
       return;
     }
 
@@ -883,10 +877,11 @@ export default function App() {
             payload: { deletedId: id, title },
           });
           if (currentLesson?.id === id) {
-            if (remaining.length > 0) {
-              loadLessonById(remaining[0].id, null, remaining[0].title);
+            const fallbackLesson = remaining[0] || library?.lessons?.[0] || null;
+            if (fallbackLesson?.id) {
+              loadLessonById(fallbackLesson.id, null, fallbackLesson.title);
             } else {
-              loadLessonById(0, null, DEMO_LESSON_DATA.lesson.title);
+              dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' });
             }
           }
         } else {
@@ -1275,8 +1270,18 @@ export default function App() {
       dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'login' });
       return;
     }
-    dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'workspace' });
     dispatch({ type: 'SET_PRACTICE_MODE', payload: mode });
+    // If no real lesson is loaded yet, automatically open the latest real video from All Lessons (never a fake demo video)
+    if (!currentLesson?.id) {
+      const firstRealLesson = library?.lessons?.[0] || lessonsList?.[0] || null;
+      if (firstRealLesson?.id) {
+        loadLessonById(firstRealLesson.id, null, firstRealLesson.title || '');
+        return;
+      }
+      dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' });
+      return;
+    }
+    dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'workspace' });
   };
 
   const handleLogout = () => {
@@ -2289,37 +2294,52 @@ export default function App() {
                             : 'aspect-video sm:h-[305px] lg:h-[325px]'
                         }`}
                       >
-                        <Suspense
-                          fallback={
-                            <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center gap-2 text-slate-300">
-                              <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
-                              <span className="text-xs font-medium">Loading Video Player...</span>
-                            </div>
-                          }
-                        >
-                          <YouTube
-                            key={`${currentLesson?.id || 0}-${currentLesson?.video_id || 'eIho2S0ZahI'}`}
-                            videoId={currentLesson?.video_id || 'eIho2S0ZahI'}
-                            className="w-full h-full"
-                            iframeClassName="w-full h-full"
-                            opts={{
-                              width: '100%',
-                              height: '100%',
-                              playerVars: {
-                                autoplay: 0,
-                                modestbranding: 1,
-                                rel: 0,
-                                playsinline: 1,
-                              },
-                            }}
-                            onReady={(event) => {
-                              playerRef.current = event.target;
-                              if (playbackRate !== 1 && typeof event.target.setPlaybackRate === 'function') {
-                                event.target.setPlaybackRate(playbackRate);
-                              }
-                            }}
-                          />
-                        </Suspense>
+                        {currentLesson?.video_id ? (
+                          <Suspense
+                            fallback={
+                              <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center gap-2 text-slate-300">
+                                <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
+                                <span className="text-xs font-medium">Loading Video Player...</span>
+                              </div>
+                            }
+                          >
+                            <YouTube
+                              key={`${currentLesson.id}-${currentLesson.video_id}`}
+                              videoId={currentLesson.video_id}
+                              className="w-full h-full"
+                              iframeClassName="w-full h-full"
+                              opts={{
+                                width: '100%',
+                                height: '100%',
+                                playerVars: {
+                                  autoplay: 0,
+                                  modestbranding: 1,
+                                  rel: 0,
+                                  playsinline: 1,
+                                },
+                              }}
+                              onReady={(event) => {
+                                playerRef.current = event.target;
+                                if (playbackRate !== 1 && typeof event.target.setPlaybackRate === 'function') {
+                                  event.target.setPlaybackRate(playbackRate);
+                                }
+                              }}
+                            />
+                          </Suspense>
+                        ) : (
+                          <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center gap-3 text-slate-300 p-4 text-center">
+                            <p className="text-xs sm:text-sm font-medium">
+                              Choose any video story from All Lessons to begin shadowing.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' })}
+                              className="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+                            >
+                              Browse All Lessons
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
 

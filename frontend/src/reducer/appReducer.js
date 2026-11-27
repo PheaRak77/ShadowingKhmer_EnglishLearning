@@ -11,136 +11,6 @@ const storedUser = (() => {
 
 const storedToken = localStorage.getItem('sk_token') || null;
 
-// Default starter lesson ("A Day in My Life 1: Getting Up")
-export const DEMO_LESSON_DATA = {
-  lesson: {
-    id: 0,
-    video_url: 'https://www.youtube.com/watch?v=eIho2S0ZahI',
-    video_id: 'eIho2S0ZahI',
-    title: 'A Day in My Life 1: Getting Up',
-    is_demo: true,
-  },
-  sentences: [
-    {
-      id: 101,
-      sentence_index: 1,
-      english_text: "Hi, I'm Ben. This is my morning.",
-      khmer_text: 'សួស្តី ខ្ញុំឈ្មោះ បេន។ នេះគឺជាពេលព្រឹករបស់ខ្ញុំ។',
-      start_time: 0.0,
-      end_time: 4.2,
-    },
-    {
-      id: 102,
-      sentence_index: 2,
-      english_text: 'My alarm clock rings at six thirty.',
-      khmer_text: 'នាឡិការោទិ៍របស់ខ្ញុំរោទិ៍នៅម៉ោងប្រាំមួយកន្លះ។',
-      start_time: 4.2,
-      end_time: 8.5,
-    },
-    {
-      id: 103,
-      sentence_index: 3,
-      english_text: "Ugh, it's so loud!",
-      khmer_text: 'អូយ វាឮខ្លាំងណាស់!',
-      start_time: 8.5,
-      end_time: 11.8,
-    },
-    {
-      id: 104,
-      sentence_index: 4,
-      english_text: 'I turn it off. Quiet!',
-      khmer_text: 'ខ្ញុំបិទវា។ ស្ងាត់ហើយ!',
-      start_time: 11.8,
-      end_time: 15.4,
-    },
-    {
-      id: 105,
-      sentence_index: 5,
-      english_text: 'I open my eyes and yawn.',
-      khmer_text: 'ខ្ញុំបើកភ្នែករបស់ខ្ញុំ ហើយស្ងាប។',
-      start_time: 15.4,
-      end_time: 19.5,
-    },
-    {
-      id: 106,
-      sentence_index: 6,
-      english_text: 'I stretch my arms and get out of bed slowly.',
-      khmer_text: 'ខ្ញុំពត់ដៃរបស់ខ្ញុំ ហើយក្រោកចេញពីគ្រែយឺតៗ។',
-      start_time: 19.5,
-      end_time: 24.8,
-    },
-  ],
-  vocabulary: [
-    {
-      id: 201,
-      word: 'alarm clock',
-      ipa: '/əˈlɑːrm klɑːk/',
-      part_of_speech: 'noun',
-      khmer_meaning: 'នាឡិការោទិ៍',
-      example_sentence: 'My alarm clock rings at six thirty every morning.',
-    },
-    {
-      id: 202,
-      word: 'turn off',
-      ipa: '/tɜːrn ɔːf/',
-      part_of_speech: 'phrasal verb',
-      khmer_meaning: 'បិទ (ឧបករណ៍អគ្គិសនី)',
-      example_sentence: 'I turn it off so the room becomes quiet.',
-    },
-    {
-      id: 203,
-      word: 'yawn',
-      ipa: '/jɔːn/',
-      part_of_speech: 'verb',
-      khmer_meaning: 'ស្ងាប',
-      example_sentence: 'I open my eyes and yawn when I wake up.',
-    },
-    {
-      id: 204,
-      word: 'stretch',
-      ipa: '/stretʃ/',
-      part_of_speech: 'verb',
-      khmer_meaning: 'ពត់ខ្លួន / លាតសន្ធឹង',
-      example_sentence: 'I stretch my arms before getting out of bed.',
-    },
-  ],
-  grammar_points: [
-    {
-      id: 301,
-      stage: 'Stage 1: The basics',
-      title: 'Be: am / is / are, was / were',
-      explanation_en:
-        'am/is/are now, was/were in the past + a noun, adjective or place — saying who, what or where something is.',
-      explanation_km:
-        'យើងប្រើ am/is/are សម្រាប់បច្ចុប្បន្នកាល និង was/were សម្រាប់អតីតកាល បូកនឹងនាម គុណនាម ឬទីកន្លែង ដើម្បីប្រាប់ថានរណា អ្វី ឬនៅទីណា។',
-      example_en: "Hi, I'm Ben. This is my morning.",
-      example_km: 'សួស្តី ខ្ញុំឈ្មោះ បេន។ នេះគឺជាពេលព្រឹករបស់ខ្ញុំ។',
-    },
-    {
-      id: 302,
-      stage: 'Stage 2: Everyday words & Present Simple',
-      title: 'Present Simple for Daily Routines',
-      explanation_en:
-        'Use the base verb (add -s/-es for he/she/it) to describe habits, daily schedules, and regular morning routines.',
-      explanation_km:
-        'ប្រើកិរិយាសព្ទដើម (ថែម -s/-es សម្រាប់ប្រធានឯកវចនៈ he/she/it) ដើម្បីពិពណ៌នាអំពីទម្លាប់ប្រចាំថ្ងៃ និងសកម្មភាពដែលកើតឡើងជាប្រចាំ។',
-      example_en: 'My alarm clock rings at six thirty.',
-      example_km: 'នាឡិការោទិ៍របស់ខ្ញុំរោទិ៍នៅម៉ោងប្រាំមួយកន្លះ។',
-    },
-    {
-      id: 303,
-      stage: 'Stage 3: Verb patterns & Phrasal Verbs',
-      title: 'Separable Phrasal Verbs (turn it off)',
-      explanation_en:
-        'With separable phrasal verbs like "turn off", object pronouns (it, them) must go between the verb and the particle.',
-      explanation_km:
-        'ចំពោះកិរិយាសព្ទឃ្លាដែលអាចបំបែកបានដូចជា "turn off" សព្វនាមកម្មបទ (it, them) ត្រូវដាក់នៅចន្លោះកិរិយាសព្ទ និងធ្នាក់។',
-      example_en: 'I turn it off. Quiet!',
-      example_km: 'ខ្ញុំបិទវា។ ស្ងាត់ហើយ!',
-    },
-  ],
-};
-
 export const initialState = {
   auth: {
     user: storedUser,
@@ -239,14 +109,14 @@ export const initialState = {
   },
   lessonsList: [],
   studentQuota: null,
-  lessonCache: { 0: DEMO_LESSON_DATA },
+  lessonCache: {},
   myLessonsSearchQuery: '',
   isLessonsDrawerOpen: false,
-  currentLesson: DEMO_LESSON_DATA.lesson,
-  sentences: DEMO_LESSON_DATA.sentences,
-  vocabulary: DEMO_LESSON_DATA.vocabulary,
+  currentLesson: null,
+  sentences: [],
+  vocabulary: [],
   allSavedVocabulary: [],
-  grammarPoints: DEMO_LESSON_DATA.grammar_points,
+  grammarPoints: [],
   videoUrlInput: '',
   creatingLesson: false,
   createProgress: 0,

@@ -23,132 +23,9 @@ export const pool = new Pool({
   keepAlive: true,
 });
 
-// Seed starter lesson into PostgreSQL for a user if no lessons exist yet in the database
-export async function seedStarterLessonIfEmpty(userId) {
-  try {
-    const existingLessons = await pool.query(
-      'SELECT COUNT(*)::int AS count FROM lessons WHERE user_id = $1',
-      [userId]
-    );
-    if (existingLessons.rows[0].count > 0) return;
-
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-
-      const lessonRes = await client.query(
-        `INSERT INTO lessons (user_id, video_url, video_id, title)
-         VALUES ($1, $2, $3, $4)
-         RETURNING id`,
-        [
-          userId,
-          'https://www.youtube.com/watch?v=eIho2S0ZahI',
-          'eIho2S0ZahI',
-          'A Day in My Life 1: Getting Up',
-        ]
-      );
-      const lessonId = lessonRes.rows[0].id;
-
-      const starterSentences = [
-        [1, "Hi, I'm Ben. This is my morning.", 'សួស្តី ខ្ញុំឈ្មោះ បេន។ នេះគឺជាពេលព្រឹករបស់ខ្ញុំ។', 0.0, 4.2],
-        [2, 'My alarm clock rings at six thirty.', 'នាឡិការោទិ៍របស់ខ្ញុំរោទិ៍នៅម៉ោងប្រាំមួយកន្លះ។', 4.2, 8.5],
-        [3, "Ugh, it's so loud!", 'អូយ វាឮខ្លាំងណាស់!', 8.5, 11.8],
-        [4, 'I turn it off. Quiet!', 'ខ្ញុំបិទវា។ ស្ងាត់ហើយ!', 11.8, 15.4],
-        [5, 'I open my eyes and yawn.', 'ខ្ញុំបើកភ្នែករបស់ខ្ញុំ ហើយស្ងាប។', 15.4, 19.5],
-        [
-          6,
-          'I stretch my arms and get out of bed slowly.',
-          'ខ្ញុំពត់ដៃរបស់ខ្ញុំ ហើយក្រោកចេញពីគ្រែយឺតៗ។',
-          19.5,
-          24.8,
-        ],
-      ];
-
-      for (const [idx, en, km, start, end] of starterSentences) {
-        await client.query(
-          `INSERT INTO sentences (lesson_id, sentence_index, english_text, khmer_text, start_time, end_time)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [lessonId, idx, en, km, start, end]
-        );
-      }
-
-      const starterVocab = [
-        [
-          'alarm clock',
-          '/əˈlɑːrm klɑːk/',
-          'noun',
-          'នាឡិការោទិ៍',
-          'My alarm clock rings at six thirty every morning.',
-        ],
-        [
-          'turn off',
-          '/tɜːrn ɔːf/',
-          'phrasal verb',
-          'បិទ (ឧបករណ៍អគ្គិសនី)',
-          'I turn it off so the room becomes quiet.',
-        ],
-        ['yawn', '/jɔːn/', 'verb', 'ស្ងាប', 'I open my eyes and yawn when I wake up.'],
-        [
-          'stretch',
-          '/stretʃ/',
-          'verb',
-          'ពត់ខ្លួន / លាតសន្ធឹង',
-          'I stretch my arms before getting out of bed.',
-        ],
-      ];
-
-      for (const [word, ipa, pos, khmer, example] of starterVocab) {
-        await client.query(
-          `INSERT INTO vocabulary (user_id, lesson_id, word, ipa, part_of_speech, khmer_meaning, example_sentence)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [userId, lessonId, word, ipa, pos, khmer, example]
-        );
-      }
-
-      const starterGrammar = [
-        [
-          'Stage 1: The basics',
-          'Be: am / is / are, was / were',
-          'am/is/are now, was/were in the past + a noun, adjective or place — saying who, what or where something is.',
-          'យើងប្រើ am/is/are សម្រាប់បច្ចុប្បន្នកាល និង was/were សម្រាប់អតីតកាល បូកនឹងនាម គុណនាម ឬទីកន្លែង ដើម្បីប្រាប់ថានរណា អ្វី ឬនៅទីណា។',
-          "Hi, I'm Ben. This is my morning.",
-          'សួស្តី ខ្ញុំឈ្មោះ បេន។ នេះគឺជាពេលព្រឹករបស់ខ្ញុំ។',
-        ],
-        [
-          'Stage 2: Everyday words & Present Simple',
-          'Present Simple for Daily Routines',
-          'Use the base verb (add -s/-es for he/she/it) to describe habits, daily schedules, and regular morning routines.',
-          'ប្រើកិរិយាសព្ទដើម (ថែម -s/-es សម្រាប់ប្រធានឯកវចនៈ he/she/it) ដើម្បីពិពណ៌នាអំពីទម្លាប់ប្រចាំថ្ងៃ និងសកម្មភាពដែលកើតឡើងជាប្រចាំ។',
-          'My alarm clock rings at six thirty.',
-          'នាឡិការោទិ៍របស់ខ្ញុំរោទិ៍នៅម៉ោងប្រាំមួយកន្លះ។',
-        ],
-        [
-          'Stage 3: Verb patterns & Phrasal Verbs',
-          'Separable Phrasal Verbs (turn it off)',
-          'With separable phrasal verbs like "turn off", object pronouns (it, them) must go between the verb and the particle.',
-          'ចំពោះកិរិយាសព្ទឃ្លាដែលអាចបំបែកបានដូចជា "turn off" សព្វនាមកម្មបទ (it, them) ត្រូវដាក់នៅចន្លោះកិរិយាសព្ទ និងធ្នាក់។',
-          'I turn it off. Quiet!',
-          'ខ្ញុំបិទវា។ ស្ងាត់ហើយ!',
-        ],
-      ];
-
-      for (const [stage, title, expEn, expKm, exEn, exKm] of starterGrammar) {
-        await client.query(
-          `INSERT INTO grammar_points (lesson_id, stage, title, explanation_en, explanation_km, example_en, example_km)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [lessonId, stage, title, expEn, expKm, exEn, exKm]
-        );
-      }
-
-      await client.query('COMMIT');
-    } catch (txErr) {
-      await client.query('ROLLBACK');
-    } finally {
-      client.release();
-    }
-  } catch (err) {
-    console.warn('Could not check starter lesson:', err.message);
-  }
+// Disabled legacy starter demo video seeding — students now learn directly from Admin-published All Lessons
+export async function seedStarterLessonIfEmpty() {
+  return;
 }
 
 // Ensure the database uses strictly 'admin' and 'student' roles and remove any mock google_id values
@@ -295,10 +172,12 @@ export async function ensureSchemaUpToDate() {
       );
     }
 
-    const allUsers = await pool.query('SELECT id FROM users');
-    for (const u of allUsers.rows) {
-      await seedStarterLessonIfEmpty(u.id);
-    }
+    // Remove legacy hardcoded placeholder demo video ("A Day in My Life 1: Getting Up" / eIho2S0ZahI)
+    await pool.query(`
+      DELETE FROM lessons
+      WHERE video_id = 'eIho2S0ZahI'
+        AND title = 'A Day in My Life 1: Getting Up'
+    `);
 
     // Strictly separate All Lessons from student personal videos: student videos are never public
     await pool.query(`
