@@ -72,6 +72,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     architecture: 'MVC',
+    aiModel: (process.env.GEMINI_MODEL || 'gemini-3-flash-preview').trim(),
     maxVideoDurationSeconds: 240,
     features: ['Google OAuth', 'Admin Dashboard', 'Fast 4-Minute Video Support', 'Brotli/Gzip Compression'],
   });

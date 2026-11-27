@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, lazy, Suspense } from 'react';
-import YouTube from 'react-youtube';
 import {
   Headphones,
   Mic,
@@ -48,8 +47,10 @@ import ShadowingSpotlightCard from './components/ShadowingSpotlightCard.jsx';
 import ShadowingRightPanel from './components/ShadowingRightPanel.jsx';
 import ConfirmModal from './components/ConfirmModal.jsx';
 import Footer from './components/Footer.jsx';
+import { ensureGoogleGsiLoaded } from './utils/googleGsi.js';
 
-// Code-split heavy secondary views so first-page load is blazingly fast
+// Code-split heavy secondary views & YouTube player so first-page load is blazingly fast
+const YouTube = lazy(() => import('react-youtube'));
 const AuthForm = lazy(() => import('./components/AuthForm.jsx'));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard.jsx'));
 const GrammarCourse = lazy(() => import('./components/GrammarCourse.jsx'));
@@ -244,41 +245,85 @@ export default function App() {
     isAuthModalOpen,
   };
 
-  // Pre-warm Render backend, fetch GOOGLE_CLIENT_ID & public "All Lessons" library on initial page load
+  // Ultra-fast single-request boot via Vercel Edge CDN SWR cache (with silent cold-start retry)
   useEffect(() => {
+    let cancelled = false;
+    let retryTimer = null;
     const bootStart = Date.now();
     let bootSettled = false;
+
     const finishBoot = () => {
-      if (bootSettled) return;
+      if (bootSettled || cancelled) return;
       bootSettled = true;
       const elapsed = Date.now() - bootStart;
-      const delay = Math.max(0, 480 - elapsed);
-      setTimeout(() => dispatch({ type: 'APP_INIT_DONE' }), delay);
+      const delay = Math.max(0, 220 - elapsed);
+      setTimeout(() => {
+        if (!cancelled) dispatch({ type: 'APP_INIT_DONE' });
+      }, delay);
     };
-    const maxSplashTimer = setTimeout(finishBoot, 1800);
+    const maxSplashTimer = setTimeout(finishBoot, 950);
 
-    fetch(`${API_BASE}/api/health`).catch(() => {});
-    fetch(`${API_BASE}/api/auth/google-client-id`)
-      .then((res) => parseJsonSafe(res))
-      .then((data) => {
-        if (data.clientId) {
-          dispatch({ type: 'SET_GOOGLE_CLIENT_ID', payload: data.clientId });
+    const fetchPublicLibrary = async (attempt = 0) => {
+      if (cancelled) return;
+      if (attempt === 0) dispatch({ type: 'LIBRARY_LOAD_START' });
+
+      // On deployed Vercel frontend, prefer Vercel Edge CDN SWR relay (~30-80ms globally)
+      const isAdminSession = auth.user?.role === 'admin';
+      const primaryUrl =
+        API_BASE && !isAdminSession
+          ? '/api/library'
+          : `${API_BASE}/api/lessons/library`;
+
+      let data = null;
+      let ok = false;
+
+      try {
+        const res = await fetch(primaryUrl);
+        if (res.ok) {
+          data = await parseJsonSafe(res);
+          ok = Array.isArray(data?.lessons);
         }
-      })
-      .catch(() => {});
+      } catch {}
 
-    dispatch({ type: 'LIBRARY_LOAD_START' });
-    fetch(`${API_BASE}/api/lessons/library`)
-      .then((res) => parseJsonSafe(res))
-      .then((data) => {
+      // Fallback directly to Render backend if Vercel relay wasn't ready
+      if (!ok && primaryUrl === '/api/library') {
+        try {
+          const fallbackRes = await fetch(`${API_BASE}/api/lessons/library`);
+          if (fallbackRes.ok) {
+            data = await parseJsonSafe(fallbackRes);
+            ok = Array.isArray(data?.lessons);
+          }
+        } catch {}
+      }
+
+      if (cancelled) return;
+
+      if (ok) {
         dispatch({ type: 'LIBRARY_LOAD_SUCCESS', payload: data.lessons || [] });
-      })
-      .catch(() => {
-        dispatch({ type: 'LIBRARY_LOAD_FAILURE' });
-      })
-      .finally(() => {
+        if (data.googleClientId) {
+          dispatch({ type: 'SET_GOOGLE_CLIENT_ID', payload: data.googleClientId });
+        } else if (!googleClientId) {
+          fetch(`${API_BASE}/api/auth/google-client-id`)
+            .then((res) => parseJsonSafe(res))
+            .then((cidData) => {
+              if (!cancelled && cidData.clientId) {
+                dispatch({ type: 'SET_GOOGLE_CLIENT_ID', payload: cidData.clientId });
+              }
+            })
+            .catch(() => {});
+        }
         finishBoot();
-      });
+      } else if (attempt < 3) {
+        // Render Free may be waking from sleep — release splash to shimmer skeletons and auto-retry silently
+        finishBoot();
+        retryTimer = setTimeout(() => fetchPublicLibrary(attempt + 1), 2600);
+      } else {
+        dispatch({ type: 'LIBRARY_LOAD_FAILURE' });
+        finishBoot();
+      }
+    };
+
+    fetchPublicLibrary(0);
 
     // Restore guest study history if not logged in
     if (!auth.token) {
@@ -290,8 +335,12 @@ export default function App() {
       } catch {}
     }
 
-    return () => clearTimeout(maxSplashTimer);
-  }, [dispatch, auth.token]);
+    return () => {
+      cancelled = true;
+      clearTimeout(maxSplashTimer);
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+  }, [dispatch, auth.token, auth.user?.role]);
 
   // Fetch user's profile, lessons, study history, and saved vocabulary when authenticated
   useEffect(() => {
@@ -657,13 +706,32 @@ export default function App() {
     dispatch({ type: 'LOAD_LESSON_START', payload: lessonTitle });
     try {
       const activeToken = tokenOverride || auth.token;
-      const endpoint = activeToken
-        ? `${API_BASE}/api/lessons/${lessonId}`
-        : `${API_BASE}/api/lessons/public/${lessonId}`;
-      const res = await fetch(endpoint, {
-        headers: activeToken ? { Authorization: `Bearer ${activeToken}` } : {},
-      });
-      const data = await parseJsonSafe(res);
+      let res = null;
+      let data = null;
+
+      // For guests on deployed Vercel, fetch via Edge-cached relay (~40ms) with Render fallback
+      if (!activeToken && API_BASE) {
+        try {
+          const edgeRes = await fetch(`/api/lesson?id=${encodeURIComponent(lessonId)}`);
+          if (edgeRes.ok) {
+            const edgeData = await parseJsonSafe(edgeRes);
+            if (edgeData?.lesson) {
+              res = edgeRes;
+              data = edgeData;
+            }
+          }
+        } catch {}
+      }
+
+      if (!data) {
+        const endpoint = activeToken
+          ? `${API_BASE}/api/lessons/${lessonId}`
+          : `${API_BASE}/api/lessons/public/${lessonId}`;
+        res = await fetch(endpoint, {
+          headers: activeToken ? { Authorization: `Bearer ${activeToken}` } : {},
+        });
+        data = await parseJsonSafe(res);
+      }
       if (res.ok) {
         dispatch({ type: 'LOAD_LESSON_SUCCESS', payload: data });
         // Refresh study history silently
@@ -716,6 +784,8 @@ export default function App() {
 
     const endpoint = auth.token
       ? `${API_BASE}/api/lessons/${id}`
+      : API_BASE
+      ? `/api/lesson?id=${encodeURIComponent(id)}`
       : `${API_BASE}/api/lessons/public/${id}`;
     fetch(endpoint, {
       headers: auth.token ? { Authorization: `Bearer ${auth.token}` } : {},
@@ -836,8 +906,8 @@ export default function App() {
     }
   };
 
-  // Connect Real Google Account via Google OAuth 2.0 Popup
-  const handleConnectRealGoogle = () => {
+  // Connect Real Google Account via Google OAuth 2.0 Popup (lazy-loads Google GIS SDK on demand)
+  const handleConnectRealGoogle = async () => {
     if (!googleClientId) {
       dispatch({
         type: 'SET_NOTIFICATION',
@@ -850,12 +920,13 @@ export default function App() {
       return;
     }
 
-    if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+    const gsiReady = await ensureGoogleGsiLoaded();
+    if (!gsiReady || !window.google?.accounts?.oauth2) {
       dispatch({
         type: 'SET_NOTIFICATION',
         payload: {
           type: 'error',
-          message: 'Google Identity Services SDK is still loading. Please try again.',
+          message: 'Could not load Google Sign-In SDK. Please check your connection and try again.',
         },
       });
       return;
@@ -2334,28 +2405,37 @@ export default function App() {
                             : 'aspect-video sm:h-[305px] lg:h-[325px]'
                         }`}
                       >
-                        <YouTube
-                          key={`${currentLesson?.id || 0}-${currentLesson?.video_id || 'eIho2S0ZahI'}`}
-                          videoId={currentLesson?.video_id || 'eIho2S0ZahI'}
-                          className="w-full h-full"
-                          iframeClassName="w-full h-full"
-                          opts={{
-                            width: '100%',
-                            height: '100%',
-                            playerVars: {
-                              autoplay: 0,
-                              modestbranding: 1,
-                              rel: 0,
-                              playsinline: 1,
-                            },
-                          }}
-                          onReady={(event) => {
-                            playerRef.current = event.target;
-                            if (playbackRate !== 1 && typeof event.target.setPlaybackRate === 'function') {
-                              event.target.setPlaybackRate(playbackRate);
-                            }
-                          }}
-                        />
+                        <Suspense
+                          fallback={
+                            <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center gap-2 text-slate-300">
+                              <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
+                              <span className="text-xs font-medium">Loading Video Player...</span>
+                            </div>
+                          }
+                        >
+                          <YouTube
+                            key={`${currentLesson?.id || 0}-${currentLesson?.video_id || 'eIho2S0ZahI'}`}
+                            videoId={currentLesson?.video_id || 'eIho2S0ZahI'}
+                            className="w-full h-full"
+                            iframeClassName="w-full h-full"
+                            opts={{
+                              width: '100%',
+                              height: '100%',
+                              playerVars: {
+                                autoplay: 0,
+                                modestbranding: 1,
+                                rel: 0,
+                                playsinline: 1,
+                              },
+                            }}
+                            onReady={(event) => {
+                              playerRef.current = event.target;
+                              if (playbackRate !== 1 && typeof event.target.setPlaybackRate === 'function') {
+                                event.target.setPlaybackRate(playbackRate);
+                              }
+                            }}
+                          />
+                        </Suspense>
                       </div>
                     </div>
 

@@ -315,7 +315,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5">
-          {filteredCards.map((lesson) => {
+          {filteredCards.map((lesson, cardIndex) => {
             const level = (lesson.cefr_level || 'A2').toUpperCase();
             const levelClass = LEVEL_BADGE_STYLES[level] || LEVEL_BADGE_STYLES.A2;
             const tagsList = String(lesson.tags || 'Daily Conversation')
@@ -329,6 +329,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
             const practicedCount = studiedInfo?.practiced_sentences || 0;
             const studiedPct =
               sentenceCount > 0 ? Math.min(100, Math.round((practicedCount / sentenceCount) * 100)) : 0;
+            const isAboveFold = cardIndex < 4;
 
             return (
               <div
@@ -337,12 +338,13 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                 onMouseEnter={() => onPrefetchLesson?.(lesson)}
                 className="group bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-blue-200 hover:-translate-y-0.5 transition-all duration-200 overflow-hidden cursor-pointer flex flex-col"
               >
-                {/* Thumbnail Header with Overlays */}
+                {/* Thumbnail Header with Overlays (mqdefault = crisp 16:9 with 0 black bars & 3x faster load) */}
                 <div className="relative aspect-video bg-slate-900 overflow-hidden">
                   <img
-                    src={`https://i.ytimg.com/vi/${lesson.video_id}/hqdefault.jpg`}
+                    src={`https://i.ytimg.com/vi/${lesson.video_id}/mqdefault.jpg`}
                     alt={lesson.title}
-                    loading="lazy"
+                    loading={isAboveFold ? 'eager' : 'lazy'}
+                    fetchPriority={isAboveFold ? 'high' : 'auto'}
                     decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />

@@ -9,17 +9,18 @@ const ai = process.env.GEMINI_API_KEY
   ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
   : null;
 
-const FAST_GEMINI_MODELS = [
-  'gemini-3.5-flash-lite',
-  'gemini-3.1-flash-lite',
-  'gemini-3.5-flash',
-  'gemini-3.6-flash',
-];
+const PRIMARY_GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-3-flash-preview').trim();
+
+const FAST_GEMINI_MODELS = Array.from(
+  new Set([PRIMARY_GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.5-flash-lite'])
+);
 
 function buildGeminiConfig(modelName) {
   const config = { responseMimeType: 'application/json' };
-  // Lite models reject thinkingConfig with 400 INVALID_ARGUMENT
-  if (!modelName.includes('lite')) {
+  if (modelName.startsWith('gemini-3')) {
+    // Gemini 3 models use thinkingLevel instead of thinkingBudget
+    config.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+  } else if (!modelName.includes('lite')) {
     config.thinkingConfig = { thinkingBudget: 0 };
   }
   return config;
@@ -335,10 +336,10 @@ Return strict JSON with 6 vocabulary words and 3 grammar rules. Use natural, eve
   ]
 }`;
 
-  const deadline = Date.now() + 4500;
+  const deadline = Date.now() + 8000;
   for (const modelName of FAST_GEMINI_MODELS) {
     const remainingMs = deadline - Date.now();
-    if (remainingMs <= 400) break;
+    if (remainingMs <= 500) break;
     try {
       const response = await Promise.race([
         ai.models.generateContent({
@@ -347,7 +348,7 @@ Return strict JSON with 6 vocabulary words and 3 grammar rules. Use natural, eve
           config: buildGeminiConfig(modelName),
         }),
         new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Gemini metadata timeout')), Math.min(4000, remainingMs))
+          setTimeout(() => reject(new Error('Gemini metadata timeout')), Math.min(7000, remainingMs))
         ),
       ]);
       const rawText = typeof response.text === 'function' ? response.text() : response.text;

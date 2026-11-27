@@ -15,6 +15,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useAppContext } from '../reducer/appReducer.js';
+import { ensureGoogleGsiLoaded } from '../utils/googleGsi.js';
 import Footer from './Footer.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
@@ -77,8 +78,10 @@ export default function AuthForm({ isModal = false, onClose }) {
   };
   const { googleClientId } = state;
 
-  // Fetch GOOGLE_CLIENT_ID configured in backend/.env
+  // Preload Google Identity Services SDK only when AuthForm opens & fetch clientId if not yet cached
   useEffect(() => {
+    ensureGoogleGsiLoaded();
+    if (googleClientId) return;
     fetch(`${API_BASE}/api/auth/google-client-id`)
       .then((res) => parseJsonSafe(res))
       .then((data) => {
@@ -87,7 +90,7 @@ export default function AuthForm({ isModal = false, onClose }) {
         }
       })
       .catch(() => {});
-  }, [dispatch]);
+  }, [dispatch, googleClientId]);
 
   const handleFieldChange = (field, value) => {
     dispatch({
@@ -311,7 +314,7 @@ export default function AuthForm({ isModal = false, onClose }) {
   };
 
   // Real Google OAuth 2.0 Popup via accounts.google.com
-  const handleRealGoogleLogin = () => {
+  const handleRealGoogleLogin = async () => {
     if (!googleClientId) {
       dispatch({
         type: 'AUTH_FAILURE',
@@ -321,10 +324,11 @@ export default function AuthForm({ isModal = false, onClose }) {
       return;
     }
 
-    if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+    const gsiReady = await ensureGoogleGsiLoaded();
+    if (!gsiReady || !window.google?.accounts?.oauth2) {
       dispatch({
         type: 'AUTH_FAILURE',
-        payload: 'Google Identity Services SDK is still loading. Please try again in a moment.',
+        payload: 'Could not load Google Sign-In SDK. Please try again in a moment.',
       });
       return;
     }

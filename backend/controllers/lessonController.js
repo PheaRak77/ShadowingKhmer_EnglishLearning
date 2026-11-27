@@ -88,14 +88,15 @@ export const LessonController = {
   // GET /api/lessons/library (Public — first page for new users, guests, and students)
   async getPublicLibrary(req, res) {
     try {
+      const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
       res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
       const cached = getCached('public_library');
       if (cached) {
-        return res.json({ lessons: cached });
+        return res.json({ lessons: cached, googleClientId });
       }
       const lessons = await LessonModel.findPublicLibraryLessons();
       setCached('public_library', lessons, 60_000);
-      return res.json({ lessons });
+      return res.json({ lessons, googleClientId });
     } catch (err) {
       console.error('Get public library error:', err);
       return res.status(500).json({ error: 'Failed to load All Lessons library.' });

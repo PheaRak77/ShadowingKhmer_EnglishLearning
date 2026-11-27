@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#2563EB" />
+    <meta
+      name="description"
+      content="ShadowingKhmer — Practice English speaking with curated YouTube video stories, IPA phonetics, intonation guides, and natural Khmer translations."
+    />
     <title>ShadowingKhmer — Learn English Speaking with Video</title>
     <link rel="preconnect" href="https://shadowingkhmer-englishlearning.onrender.com" crossorigin />
     <link rel="dns-prefetch" href="https://shadowingkhmer-englishlearning.onrender.com" />
@@ -12,14 +16,106 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Siemreap&display=swap"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Siemreap&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
-    <!-- Official Google Identity Services OAuth 2.0 SDK -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Siemreap&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <style>
+      .sk-boot-wrap {
+        position: fixed;
+        inset: 0;
+        background: #faf9f6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+      .sk-boot-card {
+        width: 100%;
+        max-width: 360px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 24px;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+        padding: 28px 24px;
+        text-align: center;
+      }
+      .sk-boot-icon {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 14px;
+        border-radius: 16px;
+        background: #2563eb;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 10px 24px rgba(37, 99, 235, 0.25);
+      }
+      .sk-boot-title {
+        font-size: 22px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+        margin: 0;
+      }
+      .sk-boot-title span {
+        color: #2563eb;
+      }
+      .sk-boot-sub {
+        font-size: 12px;
+        color: #64748b;
+        margin: 6px 0 16px;
+      }
+      .sk-boot-bar {
+        height: 6px;
+        width: 100%;
+        border-radius: 9999px;
+        background: #f1f5f9;
+        overflow: hidden;
+      }
+      .sk-boot-bar > div {
+        height: 100%;
+        width: 50%;
+        border-radius: 9999px;
+        background: linear-gradient(90deg, #60a5fa, #2563eb, #6366f1);
+        animation: skBootSlide 1.2s ease-in-out infinite;
+      }
+      @keyframes skBootSlide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(220%); }
+      }
+    </style>
   </head>
   <body class="bg-[#FAF9F6] text-slate-900 antialiased">
-    <div id="root"></div>
+    <!-- Instant 0ms First-Paint Splash before JS finishes loading -->
+    <div id="root">
+      <div class="sk-boot-wrap">
+        <div class="sk-boot-card">
+          <div class="sk-boot-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
+            </svg>
+          </div>
+          <p class="sk-boot-title">Shadowing<span>Khmer</span></p>
+          <p class="sk-boot-sub">Loading English-Khmer video lessons...</p>
+          <div class="sk-boot-bar"><div></div></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

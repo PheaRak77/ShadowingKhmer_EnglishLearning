@@ -434,7 +434,9 @@ Split cleanly by sentence and keep timestamps accurate.`;
       responseMimeType: 'application/json',
       mediaResolution: 'MEDIA_RESOLUTION_LOW',
     };
-    if (!modelName.includes('lite')) {
+    if (modelName.startsWith('gemini-3')) {
+      config.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+    } else if (!modelName.includes('lite')) {
       config.thinkingConfig = { thinkingBudget: 0 };
     }
 
@@ -479,7 +481,8 @@ Split cleanly by sentence and keep timestamps accurate.`;
   };
 
   // Cap cloud fallback tightly at 22s so the UI never hangs forever if Gemini is overloaded
-  const modelsToTry = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+  const primaryModel = (process.env.GEMINI_MODEL || 'gemini-3-flash-preview').trim();
+  const modelsToTry = Array.from(new Set([primaryModel, 'gemini-2.5-flash']));
   const cloudDeadline = Date.now() + 22000;
   let winner = null;
   let lastErr = null;
