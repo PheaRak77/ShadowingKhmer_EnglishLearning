@@ -229,7 +229,7 @@ function ShadowingRightPanel({
                   key={s.id || s.sentence_index}
                   ref={isActive ? activeSentenceRef : null}
                   onClick={() => onSentenceClick(s)}
-                  className={`group px-4 py-3.5 transition-all duration-150 cursor-pointer flex items-start gap-3 ${
+                  className={`row-perf group px-4 py-3.5 transition-colors duration-100 cursor-pointer flex items-start gap-3 active:bg-blue-100/50 ${
                     isActive
                       ? 'bg-blue-50/75 border-l-[3px] border-l-[#2563EB]'
                       : 'border-l-[3px] border-l-transparent hover:bg-slate-50/90'

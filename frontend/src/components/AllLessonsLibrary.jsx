@@ -353,7 +353,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                 key={`${activeTab}-${lesson.id}`}
                 onClick={() => onOpenLesson(lesson)}
                 onMouseEnter={() => onPrefetchLesson?.(lesson)}
-                className="group bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-blue-200 hover:-translate-y-0.5 transition-all duration-200 overflow-hidden cursor-pointer flex flex-col"
+                className="card-perf group bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-blue-200 hover:-translate-y-0.5 active:scale-[0.985] transition-[transform,box-shadow,border-color] duration-150 ease-out overflow-hidden cursor-pointer flex flex-col"
               >
                 {/* Thumbnail Header with Overlays (mqdefault = crisp 16:9 with 0 black bars & 3x faster load) */}
                 <div className="relative aspect-video bg-slate-900 overflow-hidden">
@@ -363,7 +363,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                     loading={isAboveFold ? 'eager' : 'lazy'}
                     fetchPriority={isAboveFold ? 'high' : 'auto'}
                     decoding="async"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200 ease-out"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/25" />
 

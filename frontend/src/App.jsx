@@ -260,23 +260,65 @@ export default function App() {
     }
   }, [theme]);
 
-  const handleToggleTheme = () => {
+  const handleToggleTheme = (e) => {
     const root = document.documentElement;
-    const runToggle = () => {
-      root.classList.add('theme-transitioning');
+    const nextIsDark = theme !== 'dark';
+
+    const applyThemeNow = () => {
+      root.classList.toggle('dark', nextIsDark);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', nextIsDark ? '#0B1120' : '#2563EB');
+      }
       dispatch({ type: 'TOGGLE_THEME' });
-      window.setTimeout(() => {
-        root.classList.remove('theme-transitioning');
-      }, 360);
     };
 
-    if (typeof document !== 'undefined' && typeof document.startViewTransition === 'function') {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (
+      !prefersReducedMotion &&
+      typeof document !== 'undefined' &&
+      typeof document.startViewTransition === 'function'
+    ) {
+      const rect = e?.currentTarget?.getBoundingClientRect?.();
+      const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 40;
+      const y = rect ? rect.top + rect.height / 2 : 28;
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+
       try {
-        document.startViewTransition(runToggle);
+        const transition = document.startViewTransition(applyThemeNow);
+        transition.ready
+          .then(() => {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${endRadius}px at ${x}px ${y}px)`,
+                ],
+              },
+              {
+                duration: 380,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                pseudoElement: '::view-transition-new(root)',
+              }
+            );
+          })
+          .catch(() => {});
         return;
       } catch {}
     }
-    runToggle();
+
+    // Smooth fallback for browsers without View Transitions API
+    root.classList.add('theme-fade');
+    applyThemeNow();
+    window.setTimeout(() => {
+      root.classList.remove('theme-fade');
+    }, 240);
   };
 
   // Ultra-fast single-request boot via Vercel Edge CDN SWR cache (with silent cold-start retry)
@@ -444,14 +486,17 @@ export default function App() {
     fetchInitialData();
   }, [auth.token]);
 
-  // Smoothly auto-scroll the active sentence into view when playing or stepping
+  // Smoothly auto-scroll ONLY inside the transcript list container (never yanking the whole page)
   useEffect(() => {
-    if (practiceMode === 'lesson' && activeSentenceRef.current) {
-      activeSentenceRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-      });
-    }
+    const el = activeSentenceRef.current;
+    if (practiceMode !== 'lesson' || !el) return;
+    const container = el.parentElement;
+    if (!container) return;
+    const targetTop = el.offsetTop - container.offsetTop - container.clientHeight / 2 + el.clientHeight / 2;
+    container.scrollTo({
+      top: Math.max(0, targetTop),
+      behavior: 'smooth',
+    });
   }, [activeSentenceIndex, practiceMode]);
 
   // Animate loading percentage smoothly while extracting & translating a YouTube lesson
@@ -717,7 +762,7 @@ export default function App() {
       return;
     }
 
-    // Smooth micro-loading animation even when switching to a cached lesson
+    // Snappy micro-loading animation when switching to a cached lesson
     if (lessonCache && lessonCache[lessonId]) {
       const cached = lessonCache[lessonId];
       dispatch({ type: 'LOAD_LESSON_START', payload: lessonTitle || cached.lesson?.title || '' });
@@ -727,7 +772,7 @@ export default function App() {
           payload: cached,
         });
         dispatch({ type: 'TOGGLE_LESSONS_DRAWER', payload: false });
-      }, 220);
+      }, 140);
       return;
     }
 
@@ -1514,7 +1559,7 @@ export default function App() {
       {/* =========================================================
           APPLE-STYLE ULTRA-CLEAN NAVIGATION BAR
       ========================================================= */}
-      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl backdrop-saturate-150 border-b border-slate-200/70">
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/70 [transform:translateZ(0)]">
         {(loadingLesson || library?.loading) && (
           <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue-100 overflow-hidden">
             <div className="h-full w-1/2 bg-gradient-to-r from-blue-400 via-[#2563EB] to-indigo-500 animate-indeterminate" />
@@ -1808,19 +1853,19 @@ export default function App() {
             <button
               type="button"
               onClick={handleToggleTheme}
-              className="relative w-9 h-9 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all duration-300 cursor-pointer overflow-hidden shrink-0"
+              className="relative w-9 h-9 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-90 text-slate-600 flex items-center justify-center transition-transform duration-150 cursor-pointer overflow-hidden shrink-0"
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               <Sun
-                className={`w-4 h-4 text-amber-500 absolute transition-all duration-300 ${
+                className={`w-4 h-4 text-amber-400 absolute transition-transform duration-200 ${
                   theme === 'dark'
                     ? 'rotate-0 scale-100 opacity-100'
                     : '-rotate-90 scale-0 opacity-0'
                 }`}
               />
               <Moon
-                className={`w-4 h-4 text-slate-600 absolute transition-all duration-300 ${
+                className={`w-4 h-4 text-slate-600 absolute transition-transform duration-200 ${
                   theme === 'dark'
                     ? 'rotate-90 scale-0 opacity-0'
                     : 'rotate-0 scale-100 opacity-100'
@@ -1904,19 +1949,19 @@ export default function App() {
             <button
               type="button"
               onClick={handleToggleTheme}
-              className="relative w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-700 flex items-center justify-center transition-all duration-300 cursor-pointer overflow-hidden shrink-0"
+              className="relative w-9 h-9 rounded-xl border border-slate-200 bg-white active:scale-90 text-slate-700 flex items-center justify-center transition-transform duration-150 cursor-pointer overflow-hidden shrink-0"
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               <Sun
-                className={`w-4 h-4 text-amber-500 absolute transition-all duration-300 ${
+                className={`w-4 h-4 text-amber-400 absolute transition-transform duration-200 ${
                   theme === 'dark'
                     ? 'rotate-0 scale-100 opacity-100'
                     : '-rotate-90 scale-0 opacity-0'
                 }`}
               />
               <Moon
-                className={`w-4 h-4 text-slate-600 absolute transition-all duration-300 ${
+                className={`w-4 h-4 text-slate-600 absolute transition-transform duration-200 ${
                   theme === 'dark'
                     ? 'rotate-90 scale-0 opacity-0'
                     : 'rotate-0 scale-100 opacity-100'

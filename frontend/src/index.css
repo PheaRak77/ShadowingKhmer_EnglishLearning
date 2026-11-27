@@ -3,7 +3,6 @@
 @tailwind utilities;
 
 html {
-  scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
   color-scheme: light;
 }
@@ -16,6 +15,8 @@ body {
   background-color: #FAF9F6;
   font-family: 'Poppins', 'Siemreap', system-ui, sans-serif;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeSpeed;
 }
 
 html.dark body {
@@ -23,20 +24,38 @@ html.dark body {
   color: #f1f5f9;
 }
 
-/* Smooth animated crossfade when switching Light <-> Dark mode */
-html.theme-transitioning,
-html.theme-transitioning *,
-html.theme-transitioning *::before,
-html.theme-transitioning *::after {
-  transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
-  transition-duration: 320ms !important;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-
+/* Native GPU circular clip-path View Transition for instant, zero-flicker Light <-> Dark switch */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 360ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Lightweight fallback fade ONLY for browsers without View Transitions API */
+html.theme-fade body,
+html.theme-fade header,
+html.theme-fade footer,
+html.theme-fade main {
+  transition: background-color 220ms ease-out, color 220ms ease-out, border-color 220ms ease-out;
+}
+
+/* GPU scroll performance helpers for card grids & long lists */
+.card-perf {
+  content-visibility: auto;
+  contain-intrinsic-size: 270px;
+  will-change: transform;
+}
+
+.row-perf {
+  contain: layout style;
 }
 
 /* =========================================================
@@ -395,16 +414,16 @@ a,
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .animate-fade-in-up {
-  animation: fadeInUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeInUp 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes fadeIn {
@@ -417,13 +436,15 @@ a,
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.18s ease-out both;
+  animation: fadeIn 0.14s ease-out both;
 }
 
 /* Respect reduced motion accessibility preferences across all devices */
 @media (prefers-reduced-motion: reduce) {
-  html.theme-transitioning,
-  html.theme-transitioning *,
+  html.theme-fade body,
+  html.theme-fade header,
+  html.theme-fade footer,
+  html.theme-fade main,
   .animate-fade-in-up,
   .animate-fade-in,
   .animate-wave-bar,
