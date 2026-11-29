@@ -167,7 +167,7 @@ function ShadowingSpotlightCard({
         {/* Khmer Translation Pill */}
         {showSpotlightKhmer && activeSentence.khmer_text && (
           <div className="pt-1 flex justify-center">
-            <div className="inline-block max-w-xl px-4 py-2 rounded-2xl bg-amber-50/75 border border-amber-200/70 text-slate-800 text-xs sm:text-sm font-medium khmer-text leading-relaxed">
+            <div className="khmer-pill inline-block max-w-xl px-4 py-2 rounded-2xl bg-amber-50/75 border border-amber-200/70 text-slate-800 text-xs sm:text-sm font-medium khmer-text leading-relaxed">
               {activeSentence.khmer_text}
             </div>
           </div>
@@ -198,7 +198,7 @@ function ShadowingSpotlightCard({
             title="Keep video playing continuously while you shadow simultaneously"
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${
+              className={`switch-thumb inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${
                 playWhileSpeaking ? 'translate-x-[18px]' : 'translate-x-0.5'
               }`}
             />

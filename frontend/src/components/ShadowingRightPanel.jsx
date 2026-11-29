@@ -285,7 +285,7 @@ function ShadowingRightPanel({
                     </div>
 
                     {isKhmerShown && s.khmer_text && (
-                      <div className="mt-2 px-2.5 py-1.5 rounded-xl bg-amber-50/75 border border-amber-200/60 text-slate-700 text-xs khmer-text leading-relaxed">
+                      <div className="khmer-pill mt-2 px-2.5 py-1.5 rounded-xl bg-amber-50/75 border border-amber-200/60 text-slate-700 text-xs khmer-text leading-relaxed">
                         {s.khmer_text}
                       </div>
                     )}
@@ -293,7 +293,7 @@ function ShadowingRightPanel({
 
                   {/* Compact Subtle Action Icons */}
                   <div
-                    className="flex items-center gap-0.5 shrink-0 opacity-75 sm:opacity-60 group-hover:opacity-100 transition-opacity"
+                    className="flex items-center gap-0.5 shrink-0 opacity-85 sm:opacity-80 group-hover:opacity-100 transition-opacity"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
