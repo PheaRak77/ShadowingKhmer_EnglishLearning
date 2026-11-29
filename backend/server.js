@@ -8,6 +8,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { ensureSchemaUpToDate } from './config/db.js';
 import { LessonModel, STUDENT_LESSON_RETENTION_DAYS } from './models/lessonModel.js';
+import { getConfiguredGeminiModels } from './services/geminiService.js';
 import authRoutes from './routes/authRoutes.js';
 import lessonRoutes from './routes/lessonRoutes.js';
 import vocabularyRoutes from './routes/vocabularyRoutes.js';
@@ -70,10 +71,17 @@ app.use('/api/admin', adminRoutes);
 // Health Check
 app.get('/api/health', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  const geminiModels = getConfiguredGeminiModels();
   res.json({
     status: 'ok',
     architecture: 'MVC',
-    aiModel: (process.env.GEMINI_MODEL || 'gemini-3-flash-preview').trim(),
+    aiModel: geminiModels.default,
+    aiModels: {
+      default: geminiModels.default,
+      translation: geminiModels.translation,
+      vocabGrammar: geminiModels.vocabGrammar,
+      videoFallback: geminiModels.videoFallback,
+    },
     maxVideoDurationSeconds: 240,
     features: ['Google OAuth', 'Admin Dashboard', 'Fast 4-Minute Video Support', 'Brotli/Gzip Compression'],
   });

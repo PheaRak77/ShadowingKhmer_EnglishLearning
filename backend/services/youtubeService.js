@@ -6,6 +6,7 @@ import path from 'path';
 import os from 'os';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
+import { buildGeminiConfig, getConfiguredGeminiModels } from './geminiService.js';
 
 dns.setDefaultResultOrder('ipv4first');
 dotenv.config();
@@ -444,15 +445,9 @@ CRITICAL RULES:
 - Split cleanly by sentence and keep timestamps accurate.`;
 
   const callSingleModel = async (modelName, timeoutMs) => {
-    const config = {
-      responseMimeType: 'application/json',
+    const config = buildGeminiConfig(modelName, {
       mediaResolution: 'MEDIA_RESOLUTION_LOW',
-    };
-    if (modelName.startsWith('gemini-3')) {
-      config.thinkingConfig = { thinkingLevel: 'MINIMAL' };
-    } else if (!modelName.includes('lite')) {
-      config.thinkingConfig = { thinkingBudget: 0 };
-    }
+    });
 
     const res = await Promise.race([
       ai.models.generateContent({
@@ -495,8 +490,7 @@ CRITICAL RULES:
   };
 
   // Cap cloud fallback tightly at 22s so the UI never hangs forever if Gemini is overloaded
-  const primaryModel = (process.env.GEMINI_MODEL || 'gemini-3-flash-preview').trim();
-  const modelsToTry = Array.from(new Set([primaryModel, 'gemini-2.5-flash']));
+  const modelsToTry = getConfiguredGeminiModels().chains.videoFallback;
   const cloudDeadline = Date.now() + 22000;
   let winner = null;
   let lastErr = null;
@@ -504,7 +498,7 @@ CRITICAL RULES:
     const remainingMs = cloudDeadline - Date.now();
     if (remainingMs <= 1500) break;
     try {
-      winner = await callSingleModel(modelName, Math.min(14000, remainingMs));
+      winner = await callSingleModel(modelName, Math.min(12000, remainingMs));
       if (winner) break;
     } catch (err) {
       lastErr = err;

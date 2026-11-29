@@ -9,19 +9,80 @@ const ai = process.env.GEMINI_API_KEY
   ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
   : null;
 
+function uniqueModels(list) {
+  return Array.from(new Set(list.map((m) => String(m || '').trim()).filter(Boolean)));
+}
+
+// Per-section Gemini model routing (all configurable via Render / .env variables)
 const PRIMARY_GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-3-flash-preview').trim();
 
-const FAST_GEMINI_MODELS = Array.from(
-  new Set([PRIMARY_GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.5-flash-lite'])
-);
+// Section 1: English -> Khmer natural sentence translation
+const TRANSLATE_GEMINI_MODEL = (
+  process.env.GEMINI_TRANSLATE_MODEL || PRIMARY_GEMINI_MODEL
+).trim();
 
-function buildGeminiConfig(modelName) {
-  const config = { responseMimeType: 'application/json' };
-  if (modelName.startsWith('gemini-3')) {
-    // Gemini 3 models use thinkingLevel instead of thinkingBudget
-    config.thinkingConfig = { thinkingLevel: 'MINIMAL' };
-  } else if (!modelName.includes('lite')) {
-    config.thinkingConfig = { thinkingBudget: 0 };
+// Section 2: Vocabulary & Grammar study guide generation
+const VOCAB_GRAMMAR_GEMINI_MODEL = (
+  process.env.GEMINI_VOCAB_GRAMMAR_MODEL ||
+  process.env.GEMINI_STUDY_GUIDE_MODEL ||
+  PRIMARY_GEMINI_MODEL
+).trim();
+
+// Section 3: Fast Video / Audio caption extraction fallback
+const VIDEO_GEMINI_MODEL = (
+  process.env.GEMINI_VIDEO_MODEL ||
+  process.env.GEMINI_ROADMAP_MODEL ||
+  'gemini-3.5-flash-lite'
+).trim();
+
+const TRANSLATE_GEMINI_MODELS = uniqueModels([
+  TRANSLATE_GEMINI_MODEL,
+  PRIMARY_GEMINI_MODEL,
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+]);
+
+const VOCAB_GRAMMAR_GEMINI_MODELS = uniqueModels([
+  VOCAB_GRAMMAR_GEMINI_MODEL,
+  PRIMARY_GEMINI_MODEL,
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+]);
+
+const VIDEO_GEMINI_MODELS = uniqueModels([
+  VIDEO_GEMINI_MODEL,
+  PRIMARY_GEMINI_MODEL,
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+]);
+
+export function getConfiguredGeminiModels() {
+  return {
+    default: PRIMARY_GEMINI_MODEL,
+    translation: TRANSLATE_GEMINI_MODEL,
+    vocabGrammar: VOCAB_GRAMMAR_GEMINI_MODEL,
+    videoFallback: VIDEO_GEMINI_MODEL,
+    chains: {
+      translation: TRANSLATE_GEMINI_MODELS,
+      vocabGrammar: VOCAB_GRAMMAR_GEMINI_MODELS,
+      videoFallback: VIDEO_GEMINI_MODELS,
+    },
+  };
+}
+
+export function buildGeminiConfig(modelName, extra = {}) {
+  const config = { responseMimeType: 'application/json', ...extra };
+  const lower = String(modelName || '').toLowerCase();
+  // IMPORTANT: Check `-lite` FIRST — lite models (including gemini-3.5-flash-lite) reject thinkingConfig with 400 INVALID_ARGUMENT
+  if (!lower.includes('lite')) {
+    if (lower.startsWith('gemini-3')) {
+      // Gemini 3 models use thinkingLevel instead of thinkingBudget
+      config.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+    } else {
+      config.thinkingConfig = { thinkingBudget: 0 };
+    }
   }
   return config;
 }
@@ -88,7 +149,7 @@ Return a strict JSON object: { "translations": ["...", "..."] } with EXACTLY ${e
 ${numbered}`;
 
   const deadline = Date.now() + 12000;
-  for (const modelName of FAST_GEMINI_MODELS) {
+  for (const modelName of TRANSLATE_GEMINI_MODELS) {
     if (Date.now() > deadline) break;
     try {
       const response = await Promise.race([
@@ -337,7 +398,7 @@ Return strict JSON with 6 vocabulary words and 3 grammar rules. Use natural, eve
 }`;
 
   const deadline = Date.now() + 8000;
-  for (const modelName of FAST_GEMINI_MODELS) {
+  for (const modelName of VOCAB_GRAMMAR_GEMINI_MODELS) {
     const remainingMs = deadline - Date.now();
     if (remainingMs <= 500) break;
     try {
