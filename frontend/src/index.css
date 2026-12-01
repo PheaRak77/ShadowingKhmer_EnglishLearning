@@ -13,7 +13,7 @@ html.dark {
 
 body {
   background-color: #FAF9F6;
-  font-family: 'Poppins', 'Siemreap', system-ui, sans-serif;
+  font-family: 'Poppins', 'Noto Sans Khmer', system-ui, sans-serif;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeSpeed;
@@ -494,8 +494,8 @@ a,
 }
 
 .khmer-text {
-  font-family: 'Siemreap', 'Poppins', sans-serif;
-  line-height: 1.85;
+  font-family: 'Noto Sans Khmer', 'Poppins', sans-serif;
+  line-height: 1.8;
 }
 
 /* Buttery smooth native scroll containers for mobile, tablet & desktop */
