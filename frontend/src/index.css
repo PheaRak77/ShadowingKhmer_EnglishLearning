@@ -2,6 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --claude-bg: #faf9f5;
+  --claude-surface: #ffffff;
+  --claude-subtle: #f5f4ef;
+  --claude-muted: #eeede7;
+  --claude-border: #e8e6dc;
+  --claude-ink: #141413;
+  --claude-ink-secondary: #5e5d59;
+  --claude-accent: #d97757;
+  --claude-accent-hover: #c6613f;
+  --claude-accent-soft: rgba(217, 119, 87, 0.11);
+  --claude-accent-border: rgba(217, 119, 87, 0.28);
+}
+
 html {
   -webkit-tap-highlight-color: transparent;
   color-scheme: light;
@@ -9,19 +23,27 @@ html {
 
 html.dark {
   color-scheme: dark;
+  --claude-bg: #262624;
+  --claude-surface: #30302e;
+  --claude-subtle: #2b2b29;
+  --claude-muted: #383835;
+  --claude-border: rgba(255, 255, 255, 0.095);
+  --claude-ink: #faf9f5;
+  --claude-ink-secondary: #c2c0b6;
+  --claude-accent: #d97757;
+  --claude-accent-hover: #e3886a;
+  --claude-accent-soft: rgba(217, 119, 87, 0.18);
+  --claude-accent-border: rgba(217, 119, 87, 0.36);
 }
 
 body {
-  background-color: #FAF9F6;
+  background-color: var(--claude-bg);
+  color: var(--claude-ink);
   font-family: 'Poppins', 'Noto Sans Khmer', system-ui, sans-serif;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeSpeed;
-}
-
-html.dark body {
-  background-color: #0b1120;
-  color: #f1f5f9;
 }
 
 /* Native GPU circular clip-path View Transition for instant, zero-flicker Light <-> Dark switch */
@@ -44,14 +66,13 @@ html.theme-fade body,
 html.theme-fade header,
 html.theme-fade footer,
 html.theme-fade main {
-  transition: background-color 220ms ease-out, color 220ms ease-out, border-color 220ms ease-out;
+  transition: background-color 200ms ease-out, color 200ms ease-out, border-color 200ms ease-out;
 }
 
-/* GPU scroll performance helpers for card grids & long lists */
+/* GPU scroll performance helpers (avoid permanent will-change on idle cards so scrolling stays 60fps!) */
 .card-perf {
   content-visibility: auto;
   contain-intrinsic-size: 270px;
-  will-change: transform;
 }
 
 .row-perf {
@@ -59,34 +80,220 @@ html.theme-fade main {
 }
 
 /* =========================================================
-   COMPREHENSIVE DARK MODE THEME SYSTEM (html.dark)
-   Midnight Slate (#0B1120) + Elevated Cards (#111827)
+   CLAUDE.COM WARM ALABASTER LIGHT THEME
+   Warm Parchment (#FAF9F5) + Crisp Ivory Cards (#FFFFFF) + Terracotta Clay (#D97757)
 ========================================================= */
+.bg-\[\#FAF9F6\],
+.bg-\[\#FAF9F6\]\/95 {
+  background-color: #faf9f5 !important;
+}
+
+.bg-slate-50,
+.bg-slate-50\/40,
+.bg-slate-50\/50,
+.bg-slate-50\/60,
+.bg-slate-50\/70,
+.bg-slate-50\/80,
+.bg-slate-50\/90 {
+  background-color: #f5f4ef;
+}
+
+.bg-slate-100,
+.bg-slate-100\/80,
+.bg-slate-100\/90 {
+  background-color: #eeede7;
+}
+
+.bg-slate-200,
+.bg-slate-200\/70,
+.bg-slate-200\/80,
+.bg-slate-200\/90 {
+  background-color: #e4e2d9;
+}
+
+.border-slate-100,
+.border-slate-200,
+.border-slate-200\/60,
+.border-slate-200\/70,
+.border-slate-200\/80,
+.border-slate-200\/90 {
+  border-color: #e8e6dc;
+}
+
+.border-slate-300 {
+  border-color: #d8d5c9;
+}
+
+.divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #eeede7;
+}
+
+.text-slate-950,
+.text-slate-900 {
+  color: #141413;
+}
+
+.text-slate-800 {
+  color: #2b2a27;
+}
+
+.text-slate-700 {
+  color: #45443f;
+}
+
+.text-slate-600 {
+  color: #5e5d59;
+}
+
+.text-slate-500 {
+  color: #73726c;
+}
+
+.text-slate-400 {
+  color: #87867f;
+}
+
+/* Claude.com Signature Terracotta Accent Tokens (Light Mode) */
+.bg-\[\#2563EB\],
+.bg-blue-600 {
+  background-color: #d97757 !important;
+}
+
+.hover\:bg-blue-700:hover,
+.hover\:bg-\[\#2563EB\]:hover {
+  background-color: #c6613f !important;
+}
+
+.text-\[\#2563EB\],
+.text-blue-600,
+.text-blue-700,
+.text-blue-800 {
+  color: #c6613f;
+}
+
+.hover\:text-\[\#2563EB\]:hover,
+.group:hover .group-hover\:text-\[\#2563EB\] {
+  color: #c6613f;
+}
+
+.bg-blue-50,
+.bg-blue-50\/30,
+.bg-blue-50\/40,
+.bg-blue-50\/60,
+.bg-blue-50\/70,
+.bg-blue-50\/75,
+.bg-blue-50\/80,
+.bg-blue-50\/90 {
+  background-color: rgba(217, 119, 87, 0.1);
+}
+
+.bg-blue-100,
+.bg-blue-100\/50,
+.bg-blue-100\/80 {
+  background-color: rgba(217, 119, 87, 0.16);
+}
+
+.hover\:bg-blue-50:hover,
+.hover\:bg-blue-50\/30:hover,
+.hover\:bg-blue-50\/40:hover,
+.hover\:bg-blue-50\/60:hover,
+.hover\:bg-blue-100:hover,
+.hover\:bg-blue-100\/80:hover,
+.active\:bg-blue-100\/50:active {
+  background-color: rgba(217, 119, 87, 0.15);
+}
+
+.border-blue-100,
+.border-blue-200,
+.border-blue-200\/80,
+.border-blue-200\/90,
+.border-blue-300,
+.hover\:border-blue-200:hover,
+.hover\:border-blue-300:hover,
+.group:hover .group-hover\:border-blue-300 {
+  border-color: rgba(217, 119, 87, 0.3);
+}
+
+.border-\[\#2563EB\],
+.border-l-\[\#2563EB\],
+.hover\:border-\[\#2563EB\]:hover,
+.focus\:border-\[\#2563EB\]:focus,
+.focus-within\:border-\[\#2563EB\]:focus-within {
+  border-color: #d97757;
+}
+
+.from-\[\#2563EB\],
+.from-blue-600 {
+  --tw-gradient-from: #d97757 var(--tw-gradient-from-position);
+  --tw-gradient-to: rgba(217, 119, 87, 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+.via-blue-500,
+.via-blue-600,
+.via-indigo-500 {
+  --tw-gradient-to: rgba(217, 119, 87, 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), #e08666 var(--tw-gradient-via-position), var(--tw-gradient-to);
+}
+
+.to-indigo-600,
+.to-indigo-500,
+.to-cyan-400,
+.to-purple-500 {
+  --tw-gradient-to: #b85332 var(--tw-gradient-to-position);
+}
+
+.shadow-blue-600\/20,
+.shadow-blue-600\/25 {
+  --tw-shadow-color: rgba(217, 119, 87, 0.25);
+}
+
+/* Active dark charcoal pill buttons in Light Mode (Claude.com signature #141413) */
+button.bg-slate-900,
+a.bg-slate-900 {
+  background-color: #141413;
+  color: #faf9f5;
+}
+
+button.hover\:bg-slate-800:hover {
+  background-color: #2b2a27;
+}
+
+/* =========================================================
+   CLAUDE.COM WARM OBSIDIAN DARK THEME (html.dark)
+   Warm Charcoal (#262624) + Stone Cards (#30302E) + Terracotta Glow (#D97757)
+========================================================= */
+html.dark body {
+  background-color: #262624;
+  color: #faf9f5;
+}
+
 html.dark .bg-\[\#FAF9F6\],
 html.dark .bg-\[\#FAF9F6\]\/95 {
-  background-color: #0b1120 !important;
+  background-color: #262624 !important;
 }
 
 html.dark .bg-white {
-  background-color: #111827 !important;
+  background-color: #30302e !important;
 }
 
 html.dark .bg-white\/95,
 html.dark .bg-white\/90 {
-  background-color: rgba(17, 24, 39, 0.94) !important;
+  background-color: rgba(31, 30, 29, 0.94) !important;
 }
 
 html.dark .bg-white\/80 {
-  background-color: rgba(15, 23, 42, 0.88) !important;
+  background-color: rgba(31, 30, 29, 0.88) !important;
 }
 
 html.dark .bg-white\/60 {
-  background-color: rgba(17, 24, 39, 0.68) !important;
+  background-color: rgba(48, 48, 46, 0.72) !important;
 }
 
-/* Keep switch knobs crisp bright white in Dark Mode */
+/* Keep switch knobs crisp bright ivory in Dark Mode */
 html.dark .switch-thumb {
-  background-color: #ffffff !important;
+  background-color: #faf9f5 !important;
 }
 
 html.dark .bg-slate-50,
@@ -96,50 +303,50 @@ html.dark .bg-slate-50\/60,
 html.dark .bg-slate-50\/70,
 html.dark .bg-slate-50\/80,
 html.dark .bg-slate-50\/90 {
-  background-color: #182234 !important;
+  background-color: #2b2b29 !important;
 }
 
 html.dark .bg-slate-100,
 html.dark .bg-slate-100\/80,
 html.dark .bg-slate-100\/90 {
-  background-color: #1e293b !important;
+  background-color: #383835 !important;
 }
 
 html.dark .bg-slate-200,
 html.dark .bg-slate-200\/70,
 html.dark .bg-slate-200\/80,
 html.dark .bg-slate-200\/90 {
-  background-color: #334155 !important;
+  background-color: #474743 !important;
 }
 
-/* Active dark pill buttons become vibrant brand blue; keep media frames dark */
+/* Active pill buttons become crisp warm terracotta in Dark Mode; keep media frames dark */
 html.dark button.bg-slate-900,
 html.dark a.bg-slate-900 {
-  background-color: #2563eb !important;
+  background-color: #d97757 !important;
   color: #ffffff !important;
 }
 
 html.dark button.hover\:bg-slate-800:hover {
-  background-color: #1d4ed8 !important;
+  background-color: #c6613f !important;
 }
 
 /* Flashcard light gradient override in Dark Mode */
 html.dark .from-blue-50\/50 {
-  --tw-gradient-from: rgba(30, 58, 138, 0.34) var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: rgba(30, 58, 138, 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-from: rgba(217, 119, 87, 0.2) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgba(217, 119, 87, 0) var(--tw-gradient-to-position) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
 
 html.dark .via-white {
-  --tw-gradient-to: rgba(17, 24, 39, 0) var(--tw-gradient-to-position) !important;
-  --tw-gradient-stops: var(--tw-gradient-from), #111827 var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
+  --tw-gradient-to: rgba(48, 48, 46, 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), #30302e var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
 }
 
 html.dark .to-purple-50\/40 {
-  --tw-gradient-to: rgba(88, 28, 135, 0.28) var(--tw-gradient-to-position) !important;
+  --tw-gradient-to: rgba(168, 85, 247, 0.16) var(--tw-gradient-to-position) !important;
 }
 
-/* Borders & dividers */
+/* Warm hairline borders & dividers */
 html.dark .border-slate-100,
 html.dark .border-slate-200,
 html.dark .border-slate-200\/60,
@@ -147,49 +354,49 @@ html.dark .border-slate-200\/70,
 html.dark .border-slate-200\/80,
 html.dark .border-slate-200\/90,
 html.dark .border-slate-300 {
-  border-color: rgba(71, 85, 105, 0.55) !important;
+  border-color: rgba(255, 255, 255, 0.095) !important;
 }
 
 html.dark .border-slate-900 {
-  border-color: #60a5fa !important;
+  border-color: #e3886a !important;
 }
 
 html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: rgba(51, 65, 85, 0.6) !important;
+  border-color: rgba(255, 255, 255, 0.075) !important;
 }
 
-/* Typography hierarchy — crisp contrast across all cards, IPA, and Khmer text */
+/* Warm Cream Typography Hierarchy in Dark Mode */
 html.dark .text-slate-950,
 html.dark .text-slate-900 {
-  color: #f8fafc !important;
+  color: #faf9f5 !important;
 }
 
 html.dark .text-slate-800 {
-  color: #f1f5f9 !important;
+  color: #eeeae0 !important;
 }
 
 html.dark .text-slate-700 {
-  color: #cbd5e1 !important;
+  color: #d6d3c9 !important;
 }
 
 html.dark .text-slate-600 {
-  color: #a8b8cc !important;
+  color: #b8b5ab !important;
 }
 
 html.dark .text-slate-500 {
-  color: #94a3b8 !important;
+  color: #a6a39a !important;
 }
 
 html.dark .text-slate-400 {
-  color: #94a3b8 !important;
+  color: #9c9a92 !important;
 }
 
 html.dark .placeholder\:text-slate-400::placeholder {
-  color: #64748b !important;
+  color: #7c7a72 !important;
 }
 
-/* Semantic Soft Surfaces (Blue, Indigo, Sky, Amber/Khmer, Orange, Emerald, Lime, Rose, Purple) */
+/* Semantic Soft Surfaces in Claude Dark Mode */
 html.dark .bg-blue-50,
 html.dark .bg-blue-50\/30,
 html.dark .bg-blue-50\/40,
@@ -201,7 +408,7 @@ html.dark .bg-blue-50\/90,
 html.dark .bg-blue-100,
 html.dark .bg-blue-100\/50,
 html.dark .bg-blue-100\/80 {
-  background-color: rgba(37, 99, 235, 0.2) !important;
+  background-color: rgba(217, 119, 87, 0.16) !important;
 }
 
 html.dark .border-blue-100,
@@ -209,21 +416,21 @@ html.dark .border-blue-200,
 html.dark .border-blue-200\/80,
 html.dark .border-blue-200\/90,
 html.dark .border-blue-300 {
-  border-color: rgba(96, 165, 250, 0.35) !important;
+  border-color: rgba(217, 119, 87, 0.34) !important;
 }
 
 html.dark .text-\[\#2563EB\],
 html.dark .text-blue-600 {
-  color: #60a5fa !important;
+  color: #e89275 !important;
 }
 
 html.dark .text-blue-800,
 html.dark .text-blue-700 {
-  color: #93c5fd !important;
+  color: #f2ae96 !important;
 }
 
 html.dark .bg-indigo-50 {
-  background-color: rgba(99, 102, 241, 0.2) !important;
+  background-color: rgba(129, 140, 248, 0.16) !important;
 }
 
 html.dark .text-indigo-600 {
@@ -231,11 +438,11 @@ html.dark .text-indigo-600 {
 }
 
 html.dark .bg-sky-50 {
-  background-color: rgba(14, 165, 233, 0.18) !important;
+  background-color: rgba(56, 189, 248, 0.15) !important;
 }
 
 html.dark .border-sky-200 {
-  border-color: rgba(56, 189, 248, 0.35) !important;
+  border-color: rgba(56, 189, 248, 0.32) !important;
 }
 
 html.dark .text-sky-700 {
@@ -257,7 +464,7 @@ html.dark .border-amber-200\/60,
 html.dark .border-amber-200\/70,
 html.dark .border-amber-200\/80,
 html.dark .border-amber-300 {
-  border-color: rgba(251, 191, 36, 0.34) !important;
+  border-color: rgba(251, 191, 36, 0.32) !important;
 }
 
 html.dark .text-amber-900,
@@ -269,22 +476,22 @@ html.dark .text-amber-600 {
 
 /* Crisp warm Khmer translation pill in Dark Mode */
 html.dark .khmer-pill {
-  background-color: rgba(245, 158, 11, 0.13) !important;
-  border-color: rgba(251, 191, 36, 0.34) !important;
-  color: #fef3c7 !important;
+  background-color: rgba(217, 119, 87, 0.13) !important;
+  border-color: rgba(217, 119, 87, 0.3) !important;
+  color: #faf3eb !important;
 }
 
 html.dark .bg-emerald-50,
 html.dark .bg-emerald-50\/80,
 html.dark .bg-emerald-50\/90,
 html.dark .bg-emerald-100 {
-  background-color: rgba(16, 185, 129, 0.16) !important;
+  background-color: rgba(16, 185, 129, 0.15) !important;
 }
 
 html.dark .border-emerald-200,
 html.dark .border-emerald-200\/80,
 html.dark .border-emerald-300 {
-  border-color: rgba(52, 211, 153, 0.35) !important;
+  border-color: rgba(52, 211, 153, 0.32) !important;
 }
 
 html.dark .text-emerald-900,
@@ -299,13 +506,13 @@ html.dark .bg-rose-50,
 html.dark .bg-rose-50\/70,
 html.dark .bg-rose-50\/80,
 html.dark .bg-rose-100 {
-  background-color: rgba(244, 63, 94, 0.16) !important;
+  background-color: rgba(244, 63, 94, 0.15) !important;
 }
 
 html.dark .border-rose-100,
 html.dark .border-rose-200,
 html.dark .border-rose-200\/80 {
-  border-color: rgba(251, 113, 133, 0.34) !important;
+  border-color: rgba(251, 113, 133, 0.32) !important;
 }
 
 html.dark .text-rose-900,
@@ -317,12 +524,12 @@ html.dark .text-rose-600 {
 
 html.dark .bg-purple-50,
 html.dark .bg-purple-100 {
-  background-color: rgba(168, 85, 247, 0.18) !important;
+  background-color: rgba(168, 85, 247, 0.16) !important;
 }
 
 html.dark .border-purple-100,
 html.dark .border-purple-200 {
-  border-color: rgba(192, 132, 252, 0.34) !important;
+  border-color: rgba(192, 132, 252, 0.32) !important;
 }
 
 html.dark .text-purple-700,
@@ -331,11 +538,11 @@ html.dark .text-purple-600 {
 }
 
 html.dark .bg-lime-100 {
-  background-color: rgba(132, 204, 22, 0.18) !important;
+  background-color: rgba(132, 204, 22, 0.16) !important;
 }
 
 html.dark .border-lime-200\/80 {
-  border-color: rgba(163, 230, 53, 0.32) !important;
+  border-color: rgba(163, 230, 53, 0.3) !important;
 }
 
 html.dark .text-lime-800 {
@@ -344,12 +551,12 @@ html.dark .text-lime-800 {
 
 html.dark .bg-orange-50,
 html.dark .bg-orange-100 {
-  background-color: rgba(249, 115, 22, 0.18) !important;
+  background-color: rgba(249, 115, 22, 0.16) !important;
 }
 
 html.dark .border-orange-200,
 html.dark .border-orange-200\/80 {
-  border-color: rgba(251, 146, 60, 0.34) !important;
+  border-color: rgba(251, 146, 60, 0.32) !important;
 }
 
 html.dark .text-orange-800,
@@ -364,7 +571,7 @@ html.dark .text-orange-500 {
 html.dark .hover\:bg-white:hover,
 html.dark .focus\:bg-white:focus,
 html.dark .focus-within\:bg-white:focus-within {
-  background-color: #162033 !important;
+  background-color: #363633 !important;
 }
 
 html.dark .hover\:bg-slate-50:hover,
@@ -373,13 +580,13 @@ html.dark .hover\:bg-slate-50\/80:hover,
 html.dark .hover\:bg-slate-50\/90:hover,
 html.dark .hover\:bg-slate-100:hover,
 html.dark .hover\:bg-slate-100\/80:hover {
-  background-color: #1e293b !important;
+  background-color: #383835 !important;
 }
 
 html.dark .hover\:bg-slate-200:hover,
 html.dark .hover\:bg-slate-200\/70:hover,
 html.dark .hover\:bg-slate-200\/80:hover {
-  background-color: #334155 !important;
+  background-color: #474743 !important;
 }
 
 html.dark .hover\:bg-blue-50:hover,
@@ -389,37 +596,37 @@ html.dark .hover\:bg-blue-50\/60:hover,
 html.dark .hover\:bg-blue-100:hover,
 html.dark .hover\:bg-blue-100\/80:hover,
 html.dark .active\:bg-blue-100\/50:active {
-  background-color: rgba(59, 130, 246, 0.26) !important;
+  background-color: rgba(217, 119, 87, 0.24) !important;
 }
 
 html.dark .hover\:bg-emerald-100:hover {
-  background-color: rgba(16, 185, 129, 0.28) !important;
+  background-color: rgba(16, 185, 129, 0.25) !important;
 }
 
 html.dark .hover\:bg-amber-100:hover {
-  background-color: rgba(245, 158, 11, 0.26) !important;
+  background-color: rgba(245, 158, 11, 0.24) !important;
 }
 
 html.dark .hover\:bg-purple-100:hover {
-  background-color: rgba(168, 85, 247, 0.28) !important;
+  background-color: rgba(168, 85, 247, 0.25) !important;
 }
 
 html.dark .hover\:bg-rose-50:hover,
 html.dark .hover\:bg-rose-50\/70:hover,
 html.dark .hover\:bg-rose-100:hover {
-  background-color: rgba(244, 63, 94, 0.25) !important;
+  background-color: rgba(244, 63, 94, 0.24) !important;
 }
 
 html.dark .hover\:text-slate-900:hover,
 html.dark .hover\:text-slate-800:hover,
 html.dark .hover\:text-slate-700:hover,
 html.dark .hover\:text-slate-600:hover {
-  color: #f8fafc !important;
+  color: #faf9f5 !important;
 }
 
 html.dark .hover\:text-\[\#2563EB\]:hover,
 html.dark .group:hover .group-hover\:text-\[\#2563EB\] {
-  color: #93c5fd !important;
+  color: #f2ae96 !important;
 }
 
 html.dark .hover\:text-rose-600:hover,
@@ -438,18 +645,20 @@ html.dark .hover\:border-\[\#2563EB\]:hover,
 html.dark .group:hover .group-hover\:border-blue-300,
 html.dark .focus\:border-\[\#2563EB\]:focus,
 html.dark .focus-within\:border-\[\#2563EB\]:focus-within {
-  border-color: rgba(96, 165, 250, 0.65) !important;
+  border-color: rgba(227, 136, 106, 0.65) !important;
 }
 
 html.dark .hover\:border-rose-200:hover {
-  border-color: rgba(251, 113, 133, 0.5) !important;
+  border-color: rgba(251, 113, 133, 0.48) !important;
 }
 
 html.dark .hover\:border-slate-200:hover {
-  border-color: rgba(100, 116, 139, 0.65) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
 }
 
 /* Preserve vibrant solid white text on primary/action buttons */
+.bg-\[\#2563EB\],
+.bg-blue-600,
 html.dark .bg-\[\#2563EB\],
 html.dark .bg-blue-600,
 html.dark .bg-rose-600,
@@ -468,18 +677,18 @@ html.dark .bg-\[\#2563EB\] * {
 html.dark input,
 html.dark textarea,
 html.dark select {
-  color: #f8fafc;
+  color: #faf9f5;
 }
 
 html.dark input:focus,
 html.dark textarea:focus,
 html.dark select:focus {
-  background-color: #0f172a !important;
+  background-color: #232321 !important;
 }
 
 html.dark option {
-  background-color: #111827;
-  color: #f8fafc;
+  background-color: #30302e;
+  color: #faf9f5;
 }
 
 /* Keep solid black video frames truly black */
@@ -515,12 +724,12 @@ a,
 }
 
 .smooth-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
+  background: rgba(135, 134, 127, 0.32);
   border-radius: 9999px;
 }
 
 .smooth-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.55);
+  background: rgba(135, 134, 127, 0.52);
 }
 
 @keyframes shimmerSlide {
@@ -533,7 +742,7 @@ a,
 }
 
 .animate-shimmer {
-  animation: shimmerSlide 1.4s infinite linear;
+  animation: shimmerSlide 1.3s infinite linear;
 }
 
 @keyframes waveBounce {
@@ -549,7 +758,7 @@ a,
 }
 
 .animate-wave-bar {
-  animation: waveBounce 0.9s ease-in-out infinite;
+  animation: waveBounce 0.85s ease-in-out infinite;
   transform-origin: center;
 }
 
@@ -566,7 +775,7 @@ a,
 }
 
 .animate-indeterminate {
-  animation: indeterminateBar 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: indeterminateBar 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @keyframes fadeInUp {
@@ -581,7 +790,7 @@ a,
 }
 
 .animate-fade-in-up {
-  animation: fadeInUp 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: fadeInUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes fadeIn {
@@ -598,12 +807,12 @@ a,
 }
 
 /* =========================================================
-   60FPS LIVE KARAOKE SUBTITLE ANIMATION (Light & Dark Mode)
+   60FPS LIVE KARAOKE SUBTITLE ANIMATION (Claude Light & Dark)
 ========================================================= */
 @keyframes subtitleReveal {
   from {
     opacity: 0;
-    transform: translate3d(0, 7px, 0);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
@@ -612,7 +821,7 @@ a,
 }
 
 .animate-subtitle-reveal {
-  animation: subtitleReveal 0.19s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: subtitleReveal 0.17s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .subtitle-progress-fill {
@@ -621,65 +830,63 @@ a,
 }
 
 .subtitle-word-group {
-  transition: opacity 130ms ease-out, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 120ms ease-out, transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .subtitle-word {
   position: relative;
-  transition: background-color 110ms ease-out, color 110ms ease-out, box-shadow 130ms ease-out,
-    transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 100ms ease-out, color 100ms ease-out, box-shadow 120ms ease-out,
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Upcoming words gently soften so your eyes follow the live spoken wave */
 .subtitle-word-group[data-play-state='upcoming'] {
-  opacity: 0.48;
+  opacity: 0.46;
 }
 
 .subtitle-word-group[data-play-state='spoken'] {
   opacity: 1;
 }
 
-/* Active spoken word pops cleanly with subtle lift & brand sapphire glow */
 .subtitle-word-group[data-play-state='active'] {
   opacity: 1;
   transform: translate3d(0, -1.5px, 0);
 }
 
 .subtitle-word-group[data-play-state='active'] .subtitle-word {
-  background-color: rgba(37, 99, 235, 0.1) !important;
+  background-color: rgba(217, 119, 87, 0.1) !important;
   background-image: linear-gradient(
     to right,
-    rgba(37, 99, 235, 0.22) 0%,
-    rgba(37, 99, 235, 0.22) var(--word-fill, 100%),
+    rgba(217, 119, 87, 0.24) 0%,
+    rgba(217, 119, 87, 0.24) var(--word-fill, 100%),
     transparent var(--word-fill, 100%)
   );
-  color: #1d4ed8 !important;
-  box-shadow: inset 0 -2.5px 0 0 #2563eb;
+  color: #a64626 !important;
+  box-shadow: inset 0 -2.5px 0 0 #d97757;
 }
 
 .subtitle-word-group[data-play-state='active'] .subtitle-ipa {
-  color: #2563eb !important;
+  color: #c6613f !important;
   font-weight: 600;
 }
 
 html.dark .subtitle-word-group[data-play-state='upcoming'] {
-  opacity: 0.45;
+  opacity: 0.44;
 }
 
 html.dark .subtitle-word-group[data-play-state='active'] .subtitle-word {
-  background-color: rgba(59, 130, 246, 0.16) !important;
+  background-color: rgba(217, 119, 87, 0.18) !important;
   background-image: linear-gradient(
     to right,
-    rgba(59, 130, 246, 0.38) 0%,
-    rgba(59, 130, 246, 0.38) var(--word-fill, 100%),
+    rgba(217, 119, 87, 0.42) 0%,
+    rgba(217, 119, 87, 0.42) var(--word-fill, 100%),
     transparent var(--word-fill, 100%)
   );
-  color: #ffffff !important;
-  box-shadow: inset 0 -2.5px 0 0 #60a5fa, 0 0 14px rgba(59, 130, 246, 0.24);
+  color: #faf9f5 !important;
+  box-shadow: inset 0 -2.5px 0 0 #e89275, 0 0 14px rgba(217, 119, 87, 0.25);
 }
 
 html.dark .subtitle-word-group[data-play-state='active'] .subtitle-ipa {
-  color: #93c5fd !important;
+  color: #f2ae96 !important;
 }
 
 /* 60fps Live Word Highlight & Progress Bar inside Active Transcript Row */
@@ -693,7 +900,7 @@ html.dark .subtitle-word-group[data-play-state='active'] .subtitle-ipa {
 }
 
 .transcript-word[data-play-state='upcoming'] {
-  opacity: 0.55;
+  opacity: 0.54;
 }
 
 .transcript-word[data-play-state='spoken'] {
@@ -702,19 +909,19 @@ html.dark .subtitle-word-group[data-play-state='active'] .subtitle-ipa {
 
 .transcript-word[data-play-state='active'] {
   opacity: 1;
-  background-color: rgba(37, 99, 235, 0.16) !important;
-  color: #1d4ed8 !important;
+  background-color: rgba(217, 119, 87, 0.18) !important;
+  color: #a64626 !important;
   font-weight: 700;
 }
 
 html.dark .transcript-word[data-play-state='upcoming'] {
-  opacity: 0.5;
+  opacity: 0.48;
 }
 
 html.dark .transcript-word[data-play-state='active'] {
-  background-color: rgba(59, 130, 246, 0.3) !important;
-  color: #ffffff !important;
-  box-shadow: inset 0 -1.5px 0 0 #60a5fa;
+  background-color: rgba(217, 119, 87, 0.32) !important;
+  color: #faf9f5 !important;
+  box-shadow: inset 0 -1.5px 0 0 #e89275;
 }
 
 /* Respect reduced motion accessibility preferences across all devices */

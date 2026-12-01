@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useReducer } from 'react';
+import { loadStoredProgress, addActivityXp } from '../utils/studentLevel.js';
 
 const storedUser = (() => {
   try {
@@ -128,6 +129,8 @@ export const initialState = {
   allSavedVocabulary: [],
   grammarPoints: [],
   videoUrlInput: '',
+  studentLessonLevel: 'A2', // 'A1' | 'A2' | 'B1' | 'B2'
+  progressStats: loadStoredProgress(null),
   creatingLesson: false,
   createProgress: 0,
   loadingLesson: false,
@@ -315,6 +318,7 @@ export function appReducer(state, action) {
       return {
         ...state,
         isAuthModalOpen: false,
+        progressStats: loadStoredProgress(action.payload.user?.id),
         auth: {
           ...state.auth,
           user: action.payload.user,
@@ -989,6 +993,12 @@ export function appReducer(state, action) {
         videoUrlInput: action.payload,
       };
 
+    case 'SET_STUDENT_LESSON_LEVEL':
+      return {
+        ...state,
+        studentLessonLevel: action.payload,
+      };
+
     case 'CREATE_LESSON_START':
       return {
         ...state,
@@ -1210,12 +1220,16 @@ export function appReducer(state, action) {
 
     case 'TOGGLE_COMPLETE_SENTENCE': {
       const idx = action.payload;
+      const markingDone = !state.completedSentencesMap[idx];
       return {
         ...state,
         completedSentencesMap: {
           ...state.completedSentencesMap,
-          [idx]: !state.completedSentencesMap[idx],
+          [idx]: markingDone,
         },
+        progressStats: markingDone
+          ? addActivityXp(state.progressStats, state.auth.user?.id, 10)
+          : state.progressStats,
       };
     }
 
@@ -1279,6 +1293,7 @@ export function appReducer(state, action) {
       const newWord = action.payload;
       return {
         ...state,
+        progressStats: addActivityXp(state.progressStats, state.auth.user?.id, 15),
         vocabulary: [newWord, ...state.vocabulary.filter((w) => w.id !== newWord.id)],
         allSavedVocabulary: [
           newWord,
@@ -1399,6 +1414,7 @@ export function appReducer(state, action) {
           ...state.completedSentencesMap,
           [idx]: true,
         },
+        progressStats: addActivityXp(state.progressStats, state.auth.user?.id, 10),
       };
     }
 
@@ -1578,12 +1594,16 @@ export function appReducer(state, action) {
     case 'GRAMMAR_COURSE_MARK_COMPLETE': {
       const lessonId = action.payload;
       const existing = state.grammarCourse.completedLessonIds || [];
-      const updated = existing.includes(lessonId) ? existing : [...existing, lessonId];
+      const isNewCompletion = !existing.includes(lessonId);
+      const updated = isNewCompletion ? [...existing, lessonId] : existing;
       try {
         localStorage.setItem('sk_grammar_completed', JSON.stringify(updated));
       } catch {}
       return {
         ...state,
+        progressStats: isNewCompletion
+          ? addActivityXp(state.progressStats, state.auth.user?.id, 50)
+          : state.progressStats,
         grammarCourse: {
           ...state.grammarCourse,
           completedLessonIds: updated,

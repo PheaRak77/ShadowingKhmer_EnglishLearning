@@ -377,7 +377,7 @@ export const LessonController = {
         extractedSentences,
         aiData,
         isPublic: shouldPublish,
-        cefrLevel: isAdminUser && cefrLevel ? cefrLevel : 'A2',
+        cefrLevel: cefrLevel || 'A2',
         tags: isAdminUser && tags ? tags : 'Daily Conversation',
       });
 

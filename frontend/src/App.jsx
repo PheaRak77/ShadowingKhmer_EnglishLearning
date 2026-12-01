@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import {
   Headphones,
   Mic,
@@ -41,6 +41,9 @@ import {
   Plus,
   Sun,
   Moon,
+  Flame,
+  Trophy,
+  Gem,
 } from 'lucide-react';
 import { useAppContext } from './reducer/appReducer.js';
 import AllLessonsLibrary from './components/AllLessonsLibrary.jsx';
@@ -55,12 +58,14 @@ import {
   findActiveSentenceForTime,
   loadSavedSyncOffset,
 } from './utils/subtitleTiming.js';
+import { computeStudentProgressSummary } from './utils/studentLevel.js';
 
 // Code-split heavy secondary views & YouTube player so first-page load is blazingly fast
 const YouTube = lazy(() => import('react-youtube'));
 const AuthForm = lazy(() => import('./components/AuthForm.jsx'));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard.jsx'));
 const GrammarCourse = lazy(() => import('./components/GrammarCourse.jsx'));
+const StudentProgress = lazy(() => import('./components/StudentProgress.jsx'));
 
 function GoogleIcon({ className = 'w-4 h-4' }) {
   return (
@@ -231,7 +236,10 @@ export default function App() {
     vocabulary,
     allSavedVocabulary,
     grammarPoints,
+    grammarCourse,
     videoUrlInput,
+    studentLessonLevel,
+    progressStats,
     creatingLesson,
     createProgress,
     loadingLesson,
@@ -270,7 +278,7 @@ export default function App() {
     root.classList.toggle('dark', isDark);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', isDark ? '#0B1120' : '#2563EB');
+      metaTheme.setAttribute('content', isDark ? '#262624' : '#FAF9F5');
     }
   }, [theme]);
 
@@ -282,7 +290,7 @@ export default function App() {
       root.classList.toggle('dark', nextIsDark);
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) {
-        metaTheme.setAttribute('content', nextIsDark ? '#0B1120' : '#2563EB');
+        metaTheme.setAttribute('content', nextIsDark ? '#262624' : '#FAF9F5');
       }
       dispatch({ type: 'TOGGLE_THEME' });
     };
@@ -1205,6 +1213,7 @@ export default function App() {
         },
         body: JSON.stringify({
           videoUrl: videoUrlInput.trim(),
+          cefrLevel: studentLessonLevel || 'A2',
           prefetchedVtt,
           prefetchedTitle,
         }),
@@ -1512,6 +1521,28 @@ export default function App() {
 
   const isAdmin = !isGuest && auth.user?.role === 'admin';
 
+  const studentProgress = useMemo(
+    () =>
+      computeStudentProgressSummary({
+        user: auth.user,
+        history: library?.history || [],
+        lessonsList,
+        allSavedVocabulary,
+        grammarCompletedIds: grammarCourse?.completedLessonIds || [],
+        completedSentencesMap,
+        progressStats,
+      }),
+    [
+      auth.user,
+      library?.history,
+      lessonsList,
+      allSavedVocabulary,
+      grammarCourse?.completedLessonIds,
+      completedSentencesMap,
+      progressStats,
+    ]
+  );
+
   const activeLessonsList = lessonsList.filter((item) => {
     if (isAdmin || !item.created_at) return true;
     const expMs = item.expires_at
@@ -1804,6 +1835,23 @@ export default function App() {
               )}
             </button>
 
+            {!isGuest && (
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' })}
+                className={`relative py-4 text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                  activeScreen === 'progress'
+                    ? 'font-semibold text-slate-900'
+                    : 'font-medium text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <span>My Progress</span>
+                {activeScreen === 'progress' && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#2563EB]" />
+                )}
+              </button>
+            )}
+
             {isAdmin && (
               <button
                 type="button"
@@ -2036,25 +2084,73 @@ export default function App() {
                   </button>
                 )}
 
-                <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100/90 border border-slate-200/70 text-xs font-medium text-slate-700 whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' })}
+                  className={`flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full border text-left transition-colors cursor-pointer whitespace-nowrap ${
+                    activeScreen === 'progress'
+                      ? 'bg-blue-50 border-blue-200'
+                      : 'bg-white border-slate-200/90 hover:bg-slate-50'
+                  }`}
+                  title={`Open My Progress — Level ${studentProgress.levelObj.level} (${studentProgress.levelObj.name} · ${studentProgress.levelObj.cefr})`}
+                >
                   {auth.user.avatar_url ? (
                     <img
                       src={auth.user.avatar_url}
                       alt={auth.user.username}
-                      className="w-4 h-4 rounded-full object-cover"
+                      className="w-7 h-7 rounded-full object-cover border border-slate-200 shrink-0"
                     />
                   ) : (
-                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <div className="w-7 h-7 rounded-full bg-[#2563EB] text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">
+                      {String(auth.user.username || 'ST').slice(0, 2).toUpperCase()}
+                    </div>
                   )}
-                  <span className="max-w-[110px] truncate">{auth.user.username}</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                      isAdmin ? 'bg-[#2563EB] text-white' : 'bg-purple-100 text-purple-700'
-                    }`}
-                  >
-                    {isAdmin ? 'Admin' : 'Student'}
+                  <div className="min-w-0 leading-tight">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-slate-900 max-w-[105px] truncate">
+                        {auth.user.username}
+                      </span>
+                      <span className="text-xs leading-none" aria-label="Cambodia">
+                        🇰🇭
+                      </span>
+                      {!isGuest && (
+                <button
+                  type="button"
+                  onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' })}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
+                    activeScreen === 'progress'
+                      ? 'bg-[#2563EB] text-white shadow-sm'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  <span>My Progress</span>
+                  <span className="text-[10px] opacity-85">
+                    Lv.{studentProgress.levelObj.level} · {studentProgress.totalXp} XP
                   </span>
-                </div>
+                </button>
+              )}
+              {isAdmin && (
+                        <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold uppercase bg-[#2563EB] text-white">
+                          Admin
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 text-[10px] font-bold text-slate-500 mt-0.5 tabular-nums">
+                      <span className="inline-flex items-center gap-0.5 text-[#2563EB]">
+                        <Trophy className="w-2.5 h-2.5" />
+                        Lv.{studentProgress.levelObj.level}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-orange-500">
+                        <Flame className="w-2.5 h-2.5" />
+                        {studentProgress.dayStreak}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-sky-700">
+                        <Gem className="w-2.5 h-2.5" />
+                        {studentProgress.totalXp}
+                      </span>
+                    </div>
+                  </div>
+                </button>
 
                 <button
                   type="button"
@@ -2106,6 +2202,22 @@ export default function App() {
               <FolderOpen className="w-3.5 h-3.5 text-[#2563EB]" />
               <span>{activeLessonsList.length}</span>
             </button>
+
+            {!isGuest && (
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' })}
+                className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
+                  activeScreen === 'progress'
+                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                    : 'bg-blue-50 text-[#2563EB] border-blue-200'
+                }`}
+                title="My Progress & English Level"
+              >
+                <Trophy className="w-3.5 h-3.5" />
+                <span>Lv.{studentProgress.levelObj.level}</span>
+              </button>
+            )}
 
             {isAdmin && (
               <button
@@ -2190,6 +2302,25 @@ export default function App() {
               >
                 Grammar
               </button>
+              {!isGuest && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                    dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' });
+                  }}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
+                    activeScreen === 'progress'
+                      ? 'bg-[#2563EB] text-white shadow-sm'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  <span>My Progress</span>
+                  <span className="text-[10px] opacity-85">
+                    Lv.{studentProgress.levelObj.level}
+                  </span>
+                </button>
+              )}
               {isAdmin && (
                 <button
                   type="button"
@@ -2332,6 +2463,23 @@ export default function App() {
             >
               <AdminDashboard
                 onOpenLesson={(lessonId, title) => loadLessonById(lessonId, null, title || '')}
+              />
+            </Suspense>
+          ) : activeScreen === 'progress' && !isGuest ? (
+            <Suspense
+              fallback={
+                <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
+                  <Loader2 className="w-7 h-7 animate-spin text-[#2563EB]" />
+                  <span className="text-xs font-semibold">Loading Your Progress...</span>
+                </div>
+              }
+            >
+              <StudentProgress
+                onStartShadowing={() => handleSelectPracticeMode('lesson')}
+                onOpenGrammar={() =>
+                  dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'grammarCourse' })
+                }
+                onOpenVocabulary={() => handleSelectPracticeMode('vocabulary')}
               />
             </Suspense>
           ) : activeScreen === 'library' ? (

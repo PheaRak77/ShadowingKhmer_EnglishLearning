@@ -29,6 +29,7 @@ export default function CreateLessonModal({ onSubmit }) {
     auth,
     studentQuota,
     videoUrlInput,
+    studentLessonLevel,
     creatingLesson,
     createProgress,
     notification,
@@ -168,6 +169,40 @@ export default function CreateLessonModal({ onSubmit }) {
                     <X className="w-4 h-4" />
                   </button>
                 )}
+              </div>
+            </div>
+
+            {/* English Level Selector for Student/Admin Lessons */}
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                English Level (CEFR)
+              </label>
+              <div className="grid grid-cols-4 gap-1.5">
+                {[
+                  { id: 'A1', label: 'A1 Beginner' },
+                  { id: 'A2', label: 'A2 Elem.' },
+                  { id: 'B1', label: 'B1 Interm.' },
+                  { id: 'B2', label: 'B2 Upper' },
+                ].map((lv) => {
+                  const selected = (studentLessonLevel || 'A2') === lv.id;
+                  return (
+                    <button
+                      key={lv.id}
+                      type="button"
+                      disabled={creatingLesson}
+                      onClick={() =>
+                        dispatch({ type: 'SET_STUDENT_LESSON_LEVEL', payload: lv.id })
+                      }
+                      className={`py-2 px-2 rounded-xl border text-[11px] font-bold transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-sm'
+                          : 'bg-[#FAF9F6] text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {lv.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -312,3 +347,4 @@ export default function CreateLessonModal({ onSubmit }) {
     </div>
   );
 }
+
