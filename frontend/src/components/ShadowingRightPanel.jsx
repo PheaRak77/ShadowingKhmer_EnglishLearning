@@ -19,7 +19,7 @@ import { useAppContext } from '../reducer/appReducer.js';
 import {
   computeWordTimingWindows,
   getEffectiveSentenceWindow,
-  findActiveWordIndex,
+  findActiveWordState,
 } from '../utils/subtitleTiming.js';
 
 // Memoized row: only the 2 rows whose active/completed/khmer state changes re-render (30x faster transcript!)
@@ -41,9 +41,12 @@ const TranscriptRow = memo(function TranscriptRow({
 }) {
   const words = useMemo(() => String(sentence.english_text || '').split(' '), [sentence.english_text]);
   const wordWindows = useMemo(() => (isActive ? computeWordTimingWindows(words) : []), [isActive, words]);
-  const { segStart, segDuration } = useMemo(
-    () => (isActive ? getEffectiveSentenceWindow(sentence, nextSentence) : { segStart: 0, segDuration: 1 }),
-    [isActive, sentence, nextSentence]
+  const { segStart, segDuration, karaokeDuration } = useMemo(
+    () =>
+      isActive
+        ? getEffectiveSentenceWindow(sentence, nextSentence, words)
+        : { segStart: 0, segDuration: 1, karaokeDuration: 1 },
+    [isActive, sentence, nextSentence, words]
   );
 
   const handlersRef = useRef({
@@ -78,11 +81,13 @@ const TranscriptRow = memo(function TranscriptRow({
 
     const applyFrame = (syncedTime, playingNow) => {
       const barEl = progressBarRef.current;
-      const progress = Math.max(0, Math.min(1, (syncedTime - segStart) / segDuration));
+      const elapsed = Math.max(0, syncedTime - segStart);
+      const barProgress = Math.max(0, Math.min(1, elapsed / segDuration));
+      const speechProgress = Math.max(0, Math.min(1, elapsed / karaokeDuration));
 
       if (barEl) {
-        barEl.style.transform = `scaleX(${playingNow || progress > 0.01 ? progress : 0})`;
-        barEl.style.opacity = playingNow ? '1' : progress > 0.01 ? '0.45' : '0';
+        barEl.style.transform = `scaleX(${playingNow || barProgress > 0.01 ? barProgress : 0})`;
+        barEl.style.opacity = playingNow ? '1' : barProgress > 0.01 ? '0.45' : '0';
       }
 
       if (!playingNow) {
@@ -98,7 +103,7 @@ const TranscriptRow = memo(function TranscriptRow({
       }
 
       lastPlayingStateRef.current = true;
-      const activeIdx = findActiveWordIndex(wordWindows, progress);
+      const { activeIdx } = findActiveWordState(wordWindows, speechProgress);
 
       if (activeIdx !== lastActiveWordIdxRef.current) {
         lastActiveWordIdxRef.current = activeIdx;
@@ -128,7 +133,16 @@ const TranscriptRow = memo(function TranscriptRow({
         if (node) node.removeAttribute('data-play-state');
       }
     };
-  }, [isActive, segStart, segDuration, words.length, wordWindows, playbackListenersRef, playbackClockRef]);
+  }, [
+    isActive,
+    segStart,
+    segDuration,
+    karaokeDuration,
+    words.length,
+    wordWindows,
+    playbackListenersRef,
+    playbackClockRef,
+  ]);
 
   return (
     <div

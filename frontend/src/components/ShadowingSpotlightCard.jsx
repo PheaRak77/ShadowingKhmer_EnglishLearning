@@ -18,7 +18,8 @@ import { analyzeSentenceTokens } from '../utils/phonetics.js';
 import {
   computeWordTimingWindows,
   getEffectiveSentenceWindow,
-  findActiveWordIndex,
+  findActiveWordState,
+  saveSyncOffset,
 } from '../utils/subtitleTiming.js';
 
 function ShadowingSpotlightCard({
@@ -31,6 +32,7 @@ function ShadowingSpotlightCard({
 }) {
   const { state, dispatch } = useAppContext();
   const {
+    currentLesson,
     vocabulary,
     completedSentencesMap,
     shadowing,
@@ -60,12 +62,12 @@ function ShadowingSpotlightCard({
   }, [activeSentence, accent, vocabulary]);
 
   const wordWindows = useMemo(() => computeWordTimingWindows(tokens), [tokens]);
-  const { segStart, segDuration } = useMemo(
-    () => getEffectiveSentenceWindow(activeSentence, nextSentence),
-    [activeSentence, nextSentence]
+  const { segStart, segDuration, karaokeDuration } = useMemo(
+    () => getEffectiveSentenceWindow(activeSentence, nextSentence, tokens),
+    [activeSentence, nextSentence, tokens]
   );
 
-  // Subscribe to shared 60fps playback bus (ZERO React re-renders per frame!)
+  // Subscribe to shared 60fps PLL audio clock (ZERO React re-renders per frame!)
   useEffect(() => {
     const listeners = playbackListenersRef?.current;
     if (!listeners) return undefined;
@@ -76,11 +78,14 @@ function ShadowingSpotlightCard({
 
     const applyFrame = (syncedTime, playingNow) => {
       const barEl = progressBarRef.current;
-      const progress = Math.max(0, Math.min(1, (syncedTime - segStart) / segDuration));
+      const elapsed = Math.max(0, syncedTime - segStart);
+      const barProgress = Math.max(0, Math.min(1, elapsed / segDuration));
+      // Silence-gap-aware karaoke sweep: finishes right on the speaker's last syllable!
+      const speechProgress = Math.max(0, Math.min(1, elapsed / karaokeDuration));
 
       if (barEl) {
-        barEl.style.transform = `scaleX(${playingNow || progress > 0.01 ? progress : 0})`;
-        barEl.style.opacity = playingNow ? '1' : progress > 0.01 ? '0.55' : '0';
+        barEl.style.transform = `scaleX(${playingNow || barProgress > 0.01 ? barProgress : 0})`;
+        barEl.style.opacity = playingNow ? '1' : barProgress > 0.01 ? '0.55' : '0';
       }
 
       if (!playingNow) {
@@ -89,14 +94,17 @@ function ShadowingSpotlightCard({
           lastActiveWordIdxRef.current = -2;
           for (let i = 0; i < wordNodeRefs.current.length; i++) {
             const node = wordNodeRefs.current[i];
-            if (node) node.removeAttribute('data-play-state');
+            if (node) {
+              node.removeAttribute('data-play-state');
+              node.style.removeProperty('--word-fill');
+            }
           }
         }
         return;
       }
 
       lastPlayingStateRef.current = true;
-      const activeIdx = findActiveWordIndex(wordWindows, progress);
+      const { activeIdx, wordProgress } = findActiveWordState(wordWindows, speechProgress);
 
       if (activeIdx !== lastActiveWordIdxRef.current) {
         lastActiveWordIdxRef.current = activeIdx;
@@ -105,12 +113,20 @@ function ShadowingSpotlightCard({
           if (!node) continue;
           if (i < activeIdx) {
             node.setAttribute('data-play-state', 'spoken');
+            node.style.removeProperty('--word-fill');
           } else if (i === activeIdx) {
             node.setAttribute('data-play-state', 'active');
           } else {
             node.setAttribute('data-play-state', 'upcoming');
+            node.style.removeProperty('--word-fill');
           }
         }
+      }
+
+      // Smooth 60fps liquid fill sweep across the active word as it is being pronounced
+      const activeNode = wordNodeRefs.current[activeIdx];
+      if (activeNode) {
+        activeNode.style.setProperty('--word-fill', `${Math.round(wordProgress * 100)}%`);
       }
     };
 
@@ -128,6 +144,7 @@ function ShadowingSpotlightCard({
     activeSentence?.sentence_index,
     segStart,
     segDuration,
+    karaokeDuration,
     tokens.length,
     wordWindows,
     playbackListenersRef,
@@ -149,6 +166,7 @@ function ShadowingSpotlightCard({
   const nudgeSyncOffset = (delta) => {
     const rawNext = Number(syncOffsetSec || 0) + delta;
     const clamped = Math.max(-2, Math.min(2, Math.round(rawNext * 10) / 10));
+    saveSyncOffset(currentLesson?.video_id, clamped);
     dispatch({
       type: 'SHADOWING_UPDATE',
       payload: { syncOffsetSec: clamped },
@@ -157,6 +175,7 @@ function ShadowingSpotlightCard({
 
   const resetSyncOffset = () => {
     if (Number(syncOffsetSec || 0) !== 0) {
+      saveSyncOffset(currentLesson?.video_id, 0);
       dispatch({ type: 'SHADOWING_UPDATE', payload: { syncOffsetSec: 0 } });
     }
   };
@@ -254,10 +273,10 @@ function ShadowingSpotlightCard({
           >
             <button
               type="button"
-              onClick={() => nudgeSyncOffset(-0.2)}
+              onClick={() => nudgeSyncOffset(-0.1)}
               className="px-1.5 py-1.5 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
-              title="Delay subtitle by 0.2s (if subtitle appears too early)"
-              aria-label="Delay subtitle by 0.2 seconds"
+              title="Delay subtitle by 0.1s (if subtitle appears too early)"
+              aria-label="Delay subtitle by 0.1 seconds"
             >
               <Minus className="w-3 h-3" />
             </button>
@@ -265,16 +284,16 @@ function ShadowingSpotlightCard({
               type="button"
               onClick={resetSyncOffset}
               className="px-1.5 py-1.5 text-[11px] font-bold tabular-nums hover:text-[#2563EB] transition-colors cursor-pointer"
-              title="Click to reset subtitle sync to Auto (0.0s)"
+              title="Click to reset subtitle sync to Auto (0.0s) — saved automatically per video"
             >
               {syncOffsetLabel}
             </button>
             <button
               type="button"
-              onClick={() => nudgeSyncOffset(0.2)}
+              onClick={() => nudgeSyncOffset(0.1)}
               className="px-1.5 py-1.5 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
-              title="Advance subtitle by 0.2s (if subtitle appears too late)"
-              aria-label="Advance subtitle by 0.2 seconds"
+              title="Advance subtitle by 0.1s (if subtitle appears too late)"
+              aria-label="Advance subtitle by 0.1 seconds"
             >
               <Plus className="w-3 h-3" />
             </button>

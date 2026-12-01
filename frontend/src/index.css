@@ -646,7 +646,13 @@ a,
 }
 
 .subtitle-word-group[data-play-state='active'] .subtitle-word {
-  background-color: rgba(37, 99, 235, 0.14) !important;
+  background-color: rgba(37, 99, 235, 0.1) !important;
+  background-image: linear-gradient(
+    to right,
+    rgba(37, 99, 235, 0.22) 0%,
+    rgba(37, 99, 235, 0.22) var(--word-fill, 100%),
+    transparent var(--word-fill, 100%)
+  );
   color: #1d4ed8 !important;
   box-shadow: inset 0 -2.5px 0 0 #2563eb;
 }
@@ -661,9 +667,15 @@ html.dark .subtitle-word-group[data-play-state='upcoming'] {
 }
 
 html.dark .subtitle-word-group[data-play-state='active'] .subtitle-word {
-  background-color: rgba(59, 130, 246, 0.28) !important;
+  background-color: rgba(59, 130, 246, 0.16) !important;
+  background-image: linear-gradient(
+    to right,
+    rgba(59, 130, 246, 0.38) 0%,
+    rgba(59, 130, 246, 0.38) var(--word-fill, 100%),
+    transparent var(--word-fill, 100%)
+  );
   color: #ffffff !important;
-  box-shadow: inset 0 -2.5px 0 0 #60a5fa, 0 0 14px rgba(59, 130, 246, 0.25);
+  box-shadow: inset 0 -2.5px 0 0 #60a5fa, 0 0 14px rgba(59, 130, 246, 0.24);
 }
 
 html.dark .subtitle-word-group[data-play-state='active'] .subtitle-ipa {

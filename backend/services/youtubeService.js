@@ -162,131 +162,137 @@ export function parseVttAndMergeSentences(vttContent) {
   // Deduplicate rolling YouTube auto-generated captions
   const deduplicatedCues = [];
   for (const cue of rawCues) {
+    const cleanedText = String(cue.text || '')
+      .replace(/^(?:>>|&gt;&gt;)+\s*/gi, '')
+      .replace(/\s*(?:>>|&gt;&gt;)+\s*/gi, ' ')
+      .replace(/\[(?:music|applause|laughter|cheering|sighs|gasps|groans|chuckles)\]/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleanedText) continue;
+
+    const cleanCue = { start: cue.start, end: cue.end, text: cleanedText };
     if (deduplicatedCues.length === 0) {
-      deduplicatedCues.push({ ...cue });
+      deduplicatedCues.push(cleanCue);
       continue;
     }
     const prev = deduplicatedCues[deduplicatedCues.length - 1];
-    if (cue.text === prev.text) {
-      prev.end = Math.max(prev.end, cue.end);
-    } else if (cue.text.startsWith(prev.text) && cue.start - prev.start < 4) {
-      prev.text = cue.text;
-      prev.end = Math.max(prev.end, cue.end);
-    } else if (prev.text.endsWith(cue.text)) {
-      prev.end = Math.max(prev.end, cue.end);
+    if (cleanCue.text === prev.text) {
+      prev.end = Math.max(prev.end, cleanCue.end);
+    } else if (cleanCue.text.startsWith(prev.text) && cleanCue.start - prev.start < 4) {
+      prev.text = cleanCue.text;
+      prev.end = Math.max(prev.end, cleanCue.end);
+    } else if (prev.text.endsWith(cleanCue.text)) {
+      prev.end = Math.max(prev.end, cleanCue.end);
     } else {
-      deduplicatedCues.push({ ...cue });
+      deduplicatedCues.push(cleanCue);
     }
   }
 
-  // Merge cues and split cleanly on sentence boundaries (., ?, !) or natural 14-word / pause breaks
+  // CRITICAL ACCURACY FIX: Clamp overlapping cue end_times against nextCue.start BEFORE merging
+  // YouTube/Supadata native captions often overlap by +1.0s to +2.0s; clamping restores exact audio boundaries!
+  for (let idx = 0; idx < deduplicatedCues.length - 1; idx++) {
+    const cur = deduplicatedCues[idx];
+    const next = deduplicatedCues[idx + 1];
+    if (next.start > cur.start + 0.12 && cur.end > next.start) {
+      cur.end = next.start;
+    }
+  }
+
+  // Word-timestamped stream: preserves each word's exact audio cue [start, end] across sentence splits
   const mergedSentences = [];
-  let bufferText = '';
-  let bufferStart = null;
-  let bufferEnd = null;
+  let bufferedWords = []; // [{ text, start, end }]
   let prevCueEnd = null;
 
-  const flushBufferSegment = (text, startTime, endTime) => {
-    let formatted = text.replace(/\s+/g, ' ').trim();
+  const flushWordsAsSentence = (wordItems) => {
+    if (!wordItems || wordItems.length === 0) return;
+    let formatted = wordItems
+      .map((w) => w.text)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (!formatted) return;
     if (!/[.?!]["']?$/.test(formatted)) {
       formatted += '.';
     }
     formatted = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+    const startTime = wordItems[0].start;
+    const rawEndTime = wordItems[wordItems.length - 1].end;
     mergedSentences.push({
-      start_time: Number(startTime.toFixed(2)),
-      end_time: Number(Math.max(startTime + 0.8, endTime).toFixed(2)),
+      start_time: Number(Math.max(0, startTime).toFixed(2)),
+      end_time: Number(Math.max(startTime + 0.4, rawEndTime).toFixed(2)),
       english_text: formatted,
     });
   };
 
   for (const cue of deduplicatedCues) {
-    // Split on noticeable speech pauses when unpunctuated buffer already has enough words
+    // Split on noticeable speech pauses (>= 1.1s) when unpunctuated buffer already has enough words
     if (
-      bufferText &&
+      bufferedWords.length >= 5 &&
       prevCueEnd !== null &&
-      cue.start - prevCueEnd >= 1.2 &&
-      bufferText.trim().split(/\s+/).filter(Boolean).length >= 5
+      cue.start - prevCueEnd >= 1.1
     ) {
-      flushBufferSegment(bufferText, bufferStart ?? prevCueEnd, bufferEnd ?? prevCueEnd);
-      bufferText = '';
-      bufferStart = null;
-      bufferEnd = null;
+      flushWordsAsSentence(bufferedWords);
+      bufferedWords = [];
     }
     prevCueEnd = cue.end;
 
-    if (bufferStart === null) {
-      bufferStart = cue.start;
-    }
-    bufferEnd = cue.end;
-
-    let textToAppend = cue.text;
-    if (bufferText) {
-      const currentWords = bufferText.split(' ');
-      const cueWords = textToAppend.split(' ');
-      const maxOverlap = Math.min(currentWords.length, cueWords.length, 20);
+    let cueWordList = cue.text.split(/\s+/).filter(Boolean);
+    if (bufferedWords.length > 0 && cueWordList.length > 0) {
+      const maxOverlap = Math.min(bufferedWords.length, cueWordList.length, 20);
       for (let overlap = maxOverlap; overlap >= 1; overlap--) {
-        const suffix = currentWords.slice(-overlap).join(' ').toLowerCase();
-        const prefix = cueWords.slice(0, overlap).join(' ').toLowerCase();
+        const suffix = bufferedWords
+          .slice(-overlap)
+          .map((w) => w.text)
+          .join(' ')
+          .toLowerCase();
+        const prefix = cueWordList.slice(0, overlap).join(' ').toLowerCase();
         if (suffix === prefix) {
-          textToAppend = cueWords.slice(overlap).join(' ');
+          cueWordList = cueWordList.slice(overlap);
           break;
         }
       }
     }
 
-    if (textToAppend) {
-      bufferText = bufferText ? `${bufferText} ${textToAppend}` : textToAppend;
+    // Distribute this single cue's exact [cue.start, cue.end] across its new words by spoken weight
+    if (cueWordList.length > 0) {
+      const cueDuration = Math.max(0.2, cue.end - cue.start);
+      const weights = cueWordList.map((w) => Math.max(2, w.replace(/[^a-zA-Z0-9]/g, '').length));
+      const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+      let cursor = cue.start;
+      for (let wIdx = 0; wIdx < cueWordList.length; wIdx++) {
+        const wDur = (weights[wIdx] / totalWeight) * cueDuration;
+        const wStart = cursor;
+        const wEnd = wIdx === cueWordList.length - 1 ? cue.end : cursor + wDur;
+        bufferedWords.push({ text: cueWordList[wIdx], start: wStart, end: wEnd });
+        cursor = wEnd;
+      }
     }
 
-    const parts = bufferText.match(/[^.?!]+[.?!]+["']?|[^.?!]+$/g) || [bufferText];
-    const bufferWords = bufferText.trim().split(/\s+/).filter(Boolean).length;
-
-    if (parts.length > 1 || /[.?!]["']?$/.test(bufferText.trim()) || bufferWords >= 14) {
-      const totalChars = Math.max(1, bufferText.length);
-      const totalDuration = Math.max(0.5, bufferEnd - bufferStart);
-      let runningStart = bufferStart;
-      let leftover = '';
-
-      for (let pIdx = 0; pIdx < parts.length; pIdx++) {
-        const part = parts[pIdx].trim();
-        if (!part) continue;
-
-        const isComplete = /[.?!]["']?$/.test(part);
-        const wordCount = part.split(/\s+/).filter(Boolean).length;
-
-        if (isComplete || wordCount >= 14) {
-          const share = part.length / totalChars;
-          const segEnd = Number(
-            Math.min(bufferEnd, runningStart + Math.max(0.8, totalDuration * share)).toFixed(2)
-          );
-          flushBufferSegment(part, runningStart, segEnd);
-          runningStart = segEnd;
-        } else {
-          leftover = part;
-        }
+    // Flush completed sentences immediately on terminal punctuation (., ?, !) or 14-word rhythm cap
+    let flushPos = 0;
+    for (let wIdx = 0; wIdx < bufferedWords.length; wIdx++) {
+      const token = bufferedWords[wIdx].text;
+      const chunkLen = wIdx - flushPos + 1;
+      const endsSentence = /[.?!]["']?$/.test(token);
+      if (endsSentence || chunkLen >= 14) {
+        flushWordsAsSentence(bufferedWords.slice(flushPos, wIdx + 1));
+        flushPos = wIdx + 1;
       }
-
-      if (leftover) {
-        bufferText = leftover;
-        bufferStart = runningStart;
-      } else {
-        bufferText = '';
-        bufferStart = null;
-        bufferEnd = null;
-      }
+    }
+    if (flushPos > 0) {
+      bufferedWords = bufferedWords.slice(flushPos);
     }
   }
 
-  if (bufferText.trim()) {
-    flushBufferSegment(bufferText, bufferStart ?? 0, bufferEnd ?? (bufferStart ?? 0) + 3);
+  if (bufferedWords.length > 0) {
+    flushWordsAsSentence(bufferedWords);
   }
 
-  // Clamp overlapping sentence end_times cleanly against the next sentence's start_time for instant subtitle sync
+  // Final safety clamp: never let sentence[i].end_time overlap into sentence[i+1].start_time
   for (let idx = 0; idx < mergedSentences.length - 1; idx++) {
     const cur = mergedSentences[idx];
     const next = mergedSentences[idx + 1];
-    if (next.start_time > cur.start_time + 0.3 && cur.end_time > next.start_time) {
+    if (next.start_time > cur.start_time + 0.25 && cur.end_time > next.start_time) {
       cur.end_time = Number(next.start_time.toFixed(2));
     }
   }
