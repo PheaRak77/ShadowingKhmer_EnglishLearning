@@ -732,6 +732,15 @@ a,
   background: rgba(135, 134, 127, 0.52);
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes shimmerSlide {
   0% {
     transform: translateX(-100%);

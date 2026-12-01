@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
-import { Headphones, Globe, Mail, Github } from 'lucide-react';
+import { Globe, Mail, Github } from 'lucide-react';
+import BrandLogo from './BrandLogo.jsx';
 
 function Footer() {
   const currentYear = new Date().getFullYear();
@@ -10,12 +11,7 @@ function Footer() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           {/* Left: Minimal Brand Emblem & Compact Copyright */}
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-[#2563EB] flex items-center justify-center text-white shadow-sm shrink-0">
-              <Headphones className="w-4 h-4" />
-            </div>
-            <span className="font-bold text-sm tracking-tight text-slate-900">
-              Shadowing<span className="text-[#2563EB]">Khmer</span>
-            </span>
+            <BrandLogo size="sm" />
             <span className="text-slate-300 hidden xs:inline">|</span>
             <span className="text-xs text-slate-500">
               © {currentYear}{' '}

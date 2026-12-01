@@ -1,14 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <defs>
     <linearGradient id="skGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#E3886A" />
-      <stop offset="100%" stop-color="#C6613F" />
+      <stop offset="0%" stop-color="#E58C6E" />
+      <stop offset="52%" stop-color="#D97757" />
+      <stop offset="100%" stop-color="#C15D3B" />
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="16" fill="url(#skGrad)" />
-  <g fill="none" stroke="#FAF9F5" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M16 35v-3a16 16 0 0 1 32 0v3" />
-    <rect x="14" y="34" width="8.5" height="14" rx="4" fill="#FAF9F5" stroke="none" />
-    <rect x="41.5" y="34" width="8.5" height="14" rx="4" fill="#FAF9F5" stroke="none" />
-  </g>
+  <path d="M13 36v-4a19 19 0 0 1 38 0v4" fill="none" stroke="#FAF9F5" stroke-width="5" stroke-linecap="round" />
+  <rect x="10" y="34" width="8.5" height="16" rx="4.25" fill="#FAF9F5" />
+  <rect x="45.5" y="34" width="8.5" height="16" rx="4.25" fill="#FAF9F5" />
+  <rect x="24.5" y="32" width="4" height="14" rx="2" fill="#FAF9F5" fill-opacity="0.9" />
+  <rect x="30" y="27" width="4" height="20" rx="2" fill="#FAF9F5" />
+  <rect x="35.5" y="32" width="4" height="14" rx="2" fill="#FAF9F5" fill-opacity="0.9" />
 </svg>

@@ -53,6 +53,7 @@ import ShadowingRightPanel from './components/ShadowingRightPanel.jsx';
 import ConfirmModal from './components/ConfirmModal.jsx';
 import CreateLessonModal from './components/CreateLessonModal.jsx';
 import Footer from './components/Footer.jsx';
+import BrandLogo from './components/BrandLogo.jsx';
 import { ensureGoogleGsiLoaded } from './utils/googleGsi.js';
 import {
   findActiveSentenceForTime,
@@ -1707,20 +1708,16 @@ export default function App() {
             <div className="h-full w-1/2 bg-gradient-to-r from-blue-400 via-[#2563EB] to-indigo-500 animate-indeterminate" />
           </div>
         )}
-        <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6 h-14 sm:h-[60px] flex items-center justify-between gap-2 sm:gap-3">
-          {/* Left: Minimalist Brand + Tablet Quick Triggers */}
-          <div className="flex items-center gap-2 shrink-0">
+        <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6 h-14 sm:h-[60px] flex items-center justify-between gap-3">
+          {/* Left: Sleek Custom Brand Logo + Tablet Quick Triggers (Guaranteed Never Overlapped) */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' })}
-              className="flex items-center gap-2 cursor-pointer group whitespace-nowrap shrink-0"
+              className="cursor-pointer group transition-opacity hover:opacity-90 shrink-0"
+              aria-label="ShadowingKhmer Home"
             >
-              <div className="w-8 h-8 rounded-xl bg-[#2563EB] flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
-                <Headphones className="w-4 h-4" />
-              </div>
-              <span className="font-extrabold text-sm sm:text-[15px] tracking-tight text-slate-900">
-                Shadowing<span className="text-[#2563EB]">Khmer</span>
-              </span>
+              <BrandLogo />
             </button>
 
             <button
@@ -1745,7 +1742,7 @@ export default function App() {
               className="hidden sm:inline-flex lg:hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
             >
               <FolderOpen className="w-3.5 h-3.5 text-[#2563EB]" />
-              <span>My ({activeLessonsList.length})</span>
+              <span>Saved ({activeLessonsList.length})</span>
               {isGuest ? (
                 <Lock className="w-3 h-3 text-slate-400" />
               ) : (
@@ -1754,102 +1751,104 @@ export default function App() {
             </button>
           </div>
 
-          {/* Center: Clean Organized Pill Navigation Track (Desktop >= lg, Zero Overlap!) */}
+          {/* Center: Overlap-Proof Claude-Style Segmented Pill Nav (Desktop >= lg) */}
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-0.5 xl:gap-1 p-1 rounded-full bg-slate-100/80 border border-slate-200/70 shrink-0"
+            className="hidden lg:flex flex-1 justify-center min-w-0 px-1"
           >
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' })}
-              className={`px-2.5 xl:px-3.5 py-1.5 rounded-full text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
-                activeScreen === 'library'
-                  ? 'bg-white text-slate-900 font-bold shadow-sm'
-                  : 'font-medium text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              All Lessons
-            </button>
+            <div className="inline-flex items-center gap-0.5 p-1 rounded-full bg-slate-100/80 border border-slate-200/70 max-w-full overflow-x-auto no-scrollbar">
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' })}
+                className={`px-3 py-1.5 rounded-full text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                  activeScreen === 'library'
+                    ? 'bg-white text-slate-900 font-semibold shadow-sm'
+                    : 'font-medium text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Lessons
+              </button>
 
-            {[
-              { id: 'lesson', label: 'Shadowing' },
-              { id: 'dictation', label: 'Dictation' },
-              { id: 'vocabulary', label: 'Vocabulary' },
-            ].map((navItem) => {
-              const isActive =
-                activeScreen === 'workspace' && practiceMode === navItem.id;
-              const isLocked = isGuest && navItem.id !== 'lesson';
-              return (
-                <button
-                  key={navItem.id}
-                  type="button"
-                  onClick={() => handleSelectPracticeMode(navItem.id)}
-                  className={`px-2.5 xl:px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? 'bg-white text-slate-900 font-bold shadow-sm'
-                      : 'font-medium text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <span>{navItem.label}</span>
-                  {isLocked && <Lock className="w-3 h-3 text-slate-400" />}
-                </button>
-              );
-            })}
+              {[
+                { id: 'lesson', label: 'Shadowing' },
+                { id: 'dictation', label: 'Dictation' },
+                { id: 'vocabulary', label: 'Vocabulary' },
+              ].map((navItem) => {
+                const isActive =
+                  activeScreen === 'workspace' && practiceMode === navItem.id;
+                const isLocked = isGuest && navItem.id !== 'lesson';
+                return (
+                  <button
+                    key={navItem.id}
+                    type="button"
+                    onClick={() => handleSelectPracticeMode(navItem.id)}
+                    className={`px-3 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'bg-white text-slate-900 font-semibold shadow-sm'
+                        : 'font-medium text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <span>{navItem.label}</span>
+                    {isLocked && <Lock className="w-3 h-3 text-slate-400" />}
+                  </button>
+                );
+              })}
 
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'grammarCourse' })}
-              className={`px-2.5 xl:px-3.5 py-1.5 rounded-full text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
-                activeScreen === 'grammarCourse'
-                  ? 'bg-white text-slate-900 font-bold shadow-sm'
-                  : 'font-medium text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Grammar
-            </button>
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'grammarCourse' })}
+                className={`px-3 py-1.5 rounded-full text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                  activeScreen === 'grammarCourse'
+                    ? 'bg-white text-slate-900 font-semibold shadow-sm'
+                    : 'font-medium text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Grammar
+              </button>
 
-            <div className="h-4 w-px bg-slate-200/80 mx-0.5" />
+              <div className="h-3.5 w-px bg-slate-300/60 mx-0.5 shrink-0" />
 
-            <button
-              type="button"
-              onClick={() =>
-                isGuest
-                  ? dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'login' })
-                  : dispatch({ type: 'TOGGLE_LESSONS_DRAWER' })
-              }
-              className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
-                isLessonsDrawerOpen
-                  ? 'bg-white text-[#2563EB] font-bold shadow-sm'
-                  : 'font-medium text-slate-600 hover:text-slate-900'
-              }`}
-              title="Open your saved personal lessons"
-            >
-              <span>My Lessons ({activeLessonsList.length})</span>
-              {isGuest ? (
-                <Lock className="w-3 h-3 text-slate-400" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
-              )}
-            </button>
-
-            {isAdmin && (
               <button
                 type="button"
                 onClick={() =>
-                  dispatch({
-                    type: 'SET_ACTIVE_SCREEN',
-                    payload: activeScreen === 'admin' ? 'library' : 'admin',
-                  })
+                  isGuest
+                    ? dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'login' })
+                    : dispatch({ type: 'TOGGLE_LESSONS_DRAWER' })
                 }
-                className={`px-2.5 xl:px-3 py-1.5 rounded-full text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
-                  activeScreen === 'admin'
-                    ? 'bg-[#2563EB] text-white font-bold shadow-sm'
-                    : 'font-semibold text-[#2563EB] hover:bg-blue-50'
+                className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                  isLessonsDrawerOpen
+                    ? 'bg-white text-[#2563EB] font-semibold shadow-sm'
+                    : 'font-medium text-slate-600 hover:text-slate-900'
                 }`}
+                title="Open your saved personal lessons"
               >
-                Admin
+                <span>Saved ({activeLessonsList.length})</span>
+                {isGuest ? (
+                  <Lock className="w-3 h-3 text-slate-400" />
+                ) : (
+                  <ChevronDown className="w-3 h-3 opacity-70" />
+                )}
               </button>
-            )}
+
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    dispatch({
+                      type: 'SET_ACTIVE_SCREEN',
+                      payload: activeScreen === 'admin' ? 'library' : 'admin',
+                    })
+                  }
+                  className={`px-3 py-1.5 rounded-full text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                    activeScreen === 'admin'
+                      ? 'bg-[#2563EB] text-white font-semibold shadow-sm'
+                      : 'font-semibold text-[#2563EB] hover:bg-blue-50'
+                  }`}
+                >
+                  Admin
+                </button>
+              )}
+            </div>
           </nav>
 
           {/* My Lessons Floating Glass Dropdown (Shared for Mobile & Desktop) */}
