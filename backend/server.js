@@ -117,7 +117,7 @@ ensureSchemaUpToDate().then(async () => {
   }
   setInterval(() => {
     LessonModel.purgeExpiredStudentLessons(STUDENT_LESSON_RETENTION_DAYS).catch(() => {});
-  }, 60 * 60 * 1000);
+  }, 15 * 60 * 1000);
 
   const server = app.listen(PORT, () => {
     console.log(`🚀 Khmer-English Shadowing MVC Backend running on http://localhost:${PORT}`);

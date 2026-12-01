@@ -75,12 +75,15 @@ export const LessonController = {
   // GET /api/lessons
   async getUserLessons(req, res) {
     try {
-      // Ensure expired student personal lessons (> 7 days old) are cleaned up automatically
+      // Immediately delete any expired videos (> 7 days) belonging to this student, plus periodic global sweep
       if (req.user.role === 'student') {
-        await LessonModel.purgeExpiredStudentLessonsIfDue();
+        await LessonModel.purgeExpiredForStudent(req.user.id);
+        LessonModel.purgeExpiredStudentLessonsIfDue().catch(() => {});
+      } else {
+        LessonModel.purgeExpiredStudentLessonsIfDue().catch(() => {});
       }
       const [lessons, quota] = await Promise.all([
-        LessonModel.findAllByUserId(req.user.id),
+        LessonModel.findAllByUserId(req.user.id, req.user.role),
         LimitModel.getUserQuotaStatus(req.user.id, req.user.role),
       ]);
       return res.json({ lessons, quota });
@@ -206,10 +209,17 @@ export const LessonController = {
       }
 
       const isAdmin = req.user.role === 'admin';
+      if (!isAdmin) {
+        await LessonModel.purgeExpiredForStudent(req.user.id);
+      }
       const details = await LessonModel.findByIdWithDetails(lessonId, req.user.id, isAdmin, true);
 
       if (!details) {
-        return res.status(404).json({ error: 'Lesson not found.' });
+        return res.status(404).json({
+          error: isAdmin
+            ? 'Lesson not found.'
+            : 'This lesson was not found or expired after 7 days and was automatically removed.',
+        });
       }
 
       // Non-blocking analytics/history updates so lesson loads faster

@@ -26,6 +26,7 @@ const LEVEL_STYLES = {
   Elementary: 'bg-sky-50 text-sky-700 border-sky-200',
   Intermediate: 'bg-amber-50 text-amber-700 border-amber-200',
   'Upper-Intermediate': 'bg-rose-50 text-rose-700 border-rose-200',
+  Practical: 'bg-purple-50 text-purple-700 border-purple-200',
 };
 
 export default function GrammarCourse({ onSpeak }) {
@@ -773,3 +774,4 @@ export default function GrammarCourse({ onSpeak }) {
     </div>
   );
 }
+

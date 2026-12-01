@@ -1,4 +1,15 @@
-// Complete Step-by-Step English-Khmer Grammar Curriculum (5 Stages, 18 Lessons + Mixed Review)
+// Complete Step-by-Step English-Khmer Grammar Curriculum (6 Progressive Stages · 48 Detailed Lessons)
+// Progresses smoothly from Beginner (A1) to Practical Real-World Fluency (B2-C1)
+import {
+  STAGE_1_EXTRA_LESSONS,
+  STAGE_2_EXTRA_LESSONS,
+  STAGE_3_EXTRA_LESSONS,
+} from './grammar/stages1To3Extra.js';
+import {
+  STAGE_4_EXTRA_LESSONS,
+  STAGE_5_EXTRA_LESSONS,
+  STAGE_6_PRACTICAL_LESSONS,
+} from './grammar/stages4To6Extra.js';
 
 export const GRAMMAR_STAGES = [
   {
@@ -6,49 +17,58 @@ export const GRAMMAR_STAGES = [
     code: 'STAGE 1',
     title: 'The basics',
     subtitleEn:
-      'Be, there is, have got, present simple, present continuous and past simple — the core sentences you need first.',
+      'Be, there is, have got, present simple, present continuous, past simple, word order, questions & imperatives — the core foundation.',
     subtitleKm:
-      'កិរិយាសព្ទ Be, There is/are, Have got, បច្ចុប្បន្នកាល និងអតីតកាល — ប្រយោគមូលដ្ឋានដែលអ្នកត្រូវប្រើមុនគេ។',
+      'កិរិយាសព្ទ Be, There is/are, Have got, កាលមូលដ្ឋាន លំដាប់ពាក្យ និងការសួរសំណួរ — មូលដ្ឋានគ្រឹះដែលអ្នកត្រូវប្រើមុនគេ។',
   },
   {
     id: 2,
     code: 'STAGE 2',
-    title: 'Everyday words: pronouns, articles, prepositions',
+    title: 'Everyday words: nouns, pronouns, articles & prepositions',
     subtitleEn:
-      'I/me/my, a/an/the, and in/on/at — small words that appear in almost every spoken sentence.',
+      'I/me/my, a/an/the, in/on/at, some/any/much/many, a few/a little, possessives, adjectives vs adverbs & movement prepositions.',
     subtitleKm:
-      'សព្វនាម (I/me/my), ធ្នាក់ (in/on/at) និង a/an/the — ពាក្យតូចៗតែសំខាន់បំផុតក្នុងការនិយាយប្រចាំថ្ងៃ។',
+      'សព្វនាម នាមរាប់បាន/មិនបាន a/an/the ធ្នាក់ពេលវេលា ទីកន្លែង និងចលនា — ពាក្យតូចៗតែសំខាន់បំផុតក្នុងការនិយាយប្រចាំថ្ងៃ។',
   },
   {
     id: 3,
     code: 'STAGE 3',
-    title: 'Plans, requests & comparing',
+    title: 'Plans, requests, comparing & verb patterns',
     subtitleEn:
-      'Talk about future plans (going to vs will), compare people and things, and ask politely with can/could/would.',
+      'Future plans (going to, will, present continuous), comparatives, too/enough, polite requests, subject/object questions & verb + -ing/to.',
     subtitleKm:
-      'និយាយពីផែនការអនាគត (going to និង will) ការប្រៀបធៀប និងការស្នើសុំដោយគួរសម។',
+      'ផែនការអនាគត ការប្រៀបធៀប too/enough ការស្នើសុំដោយគួរសម សំណួរប្រធាន/កម្មបទ និងទម្រង់កិរិយាសព្ទ + -ing / to។',
   },
   {
     id: 4,
     code: 'STAGE 4',
     title: 'Tenses & modal verbs',
     subtitleEn:
-      'Present perfect for life experiences, past continuous for stories, and must/have to/should for rules and advice.',
+      'Present perfect vs past simple (for/since/ago), present perfect continuous, past continuous, used to, past perfect & modals of obligation & deduction.',
     subtitleKm:
-      'កាល Present Perfect, Past Continuous និងកិរិយាសព្ទជំនួយ must/have to/should សម្រាប់ដំបូន្មាន និងកាតព្វកិច្ច។',
+      'កាល Present Perfect, Past Continuous, Used to, Past Perfect និងកិរិយាសព្ទជំនួយសម្រាប់ច្បាប់ ដំបូន្មាន និងការស្មាន។',
   },
   {
     id: 5,
     code: 'STAGE 5',
-    title: 'Passive, conditionals & linking ideas',
+    title: 'Passive, conditionals, clauses & reporting',
     subtitleEn:
-      'Sound natural in work and real conversations with passive voice, if-clauses, and smooth connectors.',
+      'Passive voice, Zero/First/Second/Third/Mixed conditionals, wish/if only, relative clauses (who/which/where), reported speech & smooth connectors.',
     subtitleKm:
-      'ប្រយោគកម្ម (Passive), ប្រយោគលក្ខខណ្ឌ (If-clauses) និងពាក្យភ្ជាប់ប្រយោគឱ្យស្តាប់ទៅដូចជនជាតិដើម។',
+      'ប្រយោគកម្ម (Passive), ប្រយោគលក្ខខណ្ឌគ្រប់កម្រិត, wish/if only, Relative Clauses, Reported Speech និងពាក្យភ្ជាប់ប្រយោគ។',
+  },
+  {
+    id: 6,
+    code: 'STAGE 6',
+    title: 'Practical real-world & spoken English fluency',
+    subtitleEn:
+      'Everyday phrasal verbs, question tags & short replies, causative have/get done, indirect polite questions, future perfect & natural softening.',
+    subtitleKm:
+      'ភាសាអង់គ្លេសប្រើប្រាស់ពិតប្រចាំថ្ងៃ៖ Phrasal Verbs, Question Tags, ការជួលគេធ្វើសេវាកម្ម, សំណួរគួរសម និងការនិយាយឱ្យដូចជនជាតិដើម។',
   },
 ];
 
-export const GRAMMAR_LESSONS = [
+const BASE_GRAMMAR_LESSONS = [
   // ================= STAGE 1: THE BASICS =================
   {
     id: 'be-present-past',
@@ -1238,3 +1258,65 @@ export const GRAMMAR_LESSONS = [
     ],
   },
 ];
+
+// Assemble all 6 stages in logical Beginner -> Practical progression with clean sequential numbering
+const byId = new Map(BASE_GRAMMAR_LESSONS.map((l) => [l.id, l]));
+const pick = (id) => byId.get(id);
+
+const ORDERED_ALL_LESSONS = [
+  // Stage 1: The basics (10 lessons)
+  pick('be-present-past'),
+  pick('there-is-are'),
+  pick('have-got'),
+  pick('mixed-there-vs-have'),
+  pick('present-simple'),
+  pick('present-continuous'),
+  pick('past-simple'),
+  ...STAGE_1_EXTRA_LESSONS,
+
+  // Stage 2: Everyday words (9 lessons)
+  pick('pronouns-possessives'),
+  pick('articles-a-an-the'),
+  pick('prepositions-in-on-at'),
+  ...STAGE_2_EXTRA_LESSONS,
+
+  // Stage 3: Plans, requests, comparing & verb patterns (8 lessons)
+  pick('future-going-to-will'),
+  STAGE_3_EXTRA_LESSONS[0], // present-continuous-future
+  pick('comparatives-superlatives'),
+  STAGE_3_EXTRA_LESSONS[1], // too-and-enough
+  pick('polite-requests-can-could-would'),
+  STAGE_3_EXTRA_LESSONS[2], // subject-vs-object-questions
+  STAGE_3_EXTRA_LESSONS[3], // verb-patterns-ing-vs-to
+  STAGE_3_EXTRA_LESSONS[4], // prepositions-plus-ing
+
+  // Stage 4: Tenses & modal verbs (8 lessons)
+  pick('present-perfect'),
+  STAGE_4_EXTRA_LESSONS[0], // present-perfect-vs-past-simple
+  STAGE_4_EXTRA_LESSONS[1], // present-perfect-continuous
+  pick('past-continuous-vs-simple'),
+  STAGE_4_EXTRA_LESSONS[2], // used-to-and-be-used-to
+  STAGE_4_EXTRA_LESSONS[3], // past-perfect-had-v3
+  pick('modals-must-have-to-should'),
+  STAGE_4_EXTRA_LESSONS[4], // modals-possibility-deduction
+
+  // Stage 5: Passive, conditionals, clauses & reporting (7 lessons)
+  pick('passive-voice'),
+  pick('conditionals-0-1-2'),
+  STAGE_5_EXTRA_LESSONS[0], // third-and-mixed-conditionals
+  STAGE_5_EXTRA_LESSONS[1], // wish-and-if-only
+  STAGE_5_EXTRA_LESSONS[2], // relative-clauses
+  STAGE_5_EXTRA_LESSONS[3], // reported-speech
+  pick('linking-ideas'),
+
+  // Stage 6: Practical real-world & spoken English fluency (6 lessons)
+  ...STAGE_6_PRACTICAL_LESSONS,
+].filter(Boolean);
+
+let lessonNum = 0;
+export const GRAMMAR_LESSONS = ORDERED_ALL_LESSONS.map((lesson) => {
+  if (lesson.isMixedReview) return lesson;
+  lessonNum += 1;
+  return { ...lesson, number: lessonNum };
+});
+

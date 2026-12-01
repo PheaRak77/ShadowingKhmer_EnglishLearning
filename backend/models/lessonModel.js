@@ -11,12 +11,34 @@ export const LessonModel = {
     const res = await pool.query(
       `DELETE FROM lessons
        WHERE user_id IN (SELECT id FROM users WHERE role = 'student')
-         AND is_public = FALSE
-         AND created_at < NOW() - ($1::int * INTERVAL '1 day')
+         AND created_at <= NOW() - ($1::int * INTERVAL '1 day')
        RETURNING id`,
       [safeDays]
     );
     return res.rowCount || 0;
+  },
+
+  // Immediate per-student cleanup (zero throttle) — runs every time a student loads or opens their lessons
+  async purgeExpiredForStudent(userId, retentionDays = STUDENT_LESSON_RETENTION_DAYS) {
+    if (!userId) return 0;
+    const safeDays = Math.max(1, parseInt(retentionDays, 10) || STUDENT_LESSON_RETENTION_DAYS);
+    try {
+      const res = await pool.query(
+        `DELETE FROM lessons
+         WHERE user_id = $1
+           AND user_id IN (SELECT id FROM users WHERE role = 'student')
+           AND created_at <= NOW() - ($2::int * INTERVAL '1 day')
+         RETURNING id`,
+        [userId, safeDays]
+      );
+      if ((res.rowCount || 0) > 0) {
+        console.log(`🧹 Deleted ${res.rowCount} expired lesson(s) for student #${userId}.`);
+      }
+      return res.rowCount || 0;
+    } catch (err) {
+      console.warn('Per-student expiry cleanup warning:', err.message);
+      return 0;
+    }
   },
 
   // Throttled helper (runs at most once every 10 minutes on traffic so Render Free stays clean even across sleeps)
@@ -45,15 +67,19 @@ export const LessonModel = {
     return await this.findByIdWithDetails(res.rows[0].id, userId, true);
   },
 
-  async findAllByUserId(userId) {
+  async findAllByUserId(userId, role = 'student') {
+    const expiryFilter =
+      role === 'student'
+        ? `AND l.created_at > NOW() - (${STUDENT_LESSON_RETENTION_DAYS} * INTERVAL '1 day')`
+        : '';
     const result = await pool.query(
       `SELECT l.id, l.user_id, l.video_url, l.video_id, l.title, l.created_at,
               l.is_public, l.cefr_level, l.tags, l.view_count,
-              (l.created_at + INTERVAL '7 days') AS expires_at,
+              (l.created_at + INTERVAL '${STUDENT_LESSON_RETENTION_DAYS} days') AS expires_at,
               COUNT(DISTINCT s.id)::int AS sentence_count
        FROM lessons l
        LEFT JOIN sentences s ON s.lesson_id = l.id
-       WHERE l.user_id = $1
+       WHERE l.user_id = $1 ${expiryFilter}
        GROUP BY l.id
        ORDER BY l.created_at DESC`,
       [userId]

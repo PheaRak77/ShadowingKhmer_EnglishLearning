@@ -1510,8 +1510,16 @@ export default function App() {
       (s.khmer_text && s.khmer_text.toLowerCase().includes(sq))
   );
 
+  const activeLessonsList = lessonsList.filter((item) => {
+    if (isAdmin || !item.created_at) return true;
+    const expMs = item.expires_at
+      ? new Date(item.expires_at).getTime()
+      : new Date(item.created_at).getTime() + 7 * 24 * 60 * 60 * 1000;
+    return expMs > Date.now();
+  });
+
   const lq = (myLessonsSearchQuery || '').trim().toLowerCase();
-  const filteredMyLessons = lessonsList.filter(
+  const filteredMyLessons = activeLessonsList.filter(
     (item) =>
       !lq ||
       item.title.toLowerCase().includes(lq) ||
@@ -1706,7 +1714,7 @@ export default function App() {
               className="hidden sm:inline-flex lg:hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
             >
               <FolderOpen className="w-3.5 h-3.5 text-[#2563EB]" />
-              <span>My ({lessonsList.length})</span>
+              <span>My ({activeLessonsList.length})</span>
               {isGuest ? (
                 <Lock className="w-3 h-3 text-slate-400" />
               ) : (
@@ -1788,7 +1796,7 @@ export default function App() {
                   : 'font-medium text-slate-500 hover:text-slate-900'
               }`}
             >
-              <span>My Lessons ({lessonsList.length})</span>
+              <span>My Lessons ({activeLessonsList.length})</span>
               {isGuest ? (
                 <Lock className="w-3 h-3 text-slate-400" />
               ) : (
@@ -1825,7 +1833,7 @@ export default function App() {
                   <div className="flex items-center justify-between gap-2 px-1 pb-2.5 border-b border-slate-100">
                     <div className="min-w-0">
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                        My Saved Lessons ({lessonsList.length})
+                        My Saved Lessons ({activeLessonsList.length})
                       </span>
                       {!isAdmin && (
                         <div className="text-[10px] font-medium text-blue-600 mt-0.5">
@@ -1884,65 +1892,78 @@ export default function App() {
                   </div>
 
                   <div className="max-h-72 overflow-y-auto smooth-scroll space-y-1.5 pr-0.5">
-                    {filteredMyLessons.map((item) => {
-                      const daysLeft =
-                        !isAdmin && item.created_at
-                          ? Math.max(
-                              0,
-                              Math.ceil(
-                                (new Date(item.created_at).getTime() +
-                                  7 * 24 * 60 * 60 * 1000 -
-                                  Date.now()) /
-                                  (24 * 60 * 60 * 1000)
-                              )
-                            )
-                          : null;
+                    {filteredMyLessons
+                      .filter((item) => {
+                        if (isAdmin || !item.created_at) return true;
+                        const expMs = item.expires_at
+                          ? new Date(item.expires_at).getTime()
+                          : new Date(item.created_at).getTime() + 7 * 24 * 60 * 60 * 1000;
+                        return expMs > Date.now();
+                      })
+                      .map((item) => {
+                        const msLeft =
+                          !isAdmin && item.created_at
+                            ? (item.expires_at
+                                ? new Date(item.expires_at).getTime()
+                                : new Date(item.created_at).getTime() + 7 * 24 * 60 * 60 * 1000) -
+                              Date.now()
+                            : null;
+                        const hoursLeft = msLeft !== null ? Math.ceil(msLeft / (60 * 60 * 1000)) : null;
+                        const daysLeft = msLeft !== null ? Math.ceil(msLeft / (24 * 60 * 60 * 1000)) : null;
+                        const expiryBadge =
+                          msLeft === null
+                            ? null
+                            : hoursLeft < 24
+                            ? hoursLeft <= 1
+                              ? '<1h left'
+                              : `${hoursLeft}h left`
+                            : `${daysLeft}d left`;
 
-                      return (
-                        <div
-                          key={item.id}
-                          onClick={() => loadLessonById(item.id, null, item.title)}
-                          className={`group w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all cursor-pointer ${
-                            currentLesson?.id === item.id
-                              ? 'bg-blue-50 text-[#2563EB] font-semibold border border-blue-200'
-                              : 'hover:bg-slate-50 text-slate-700 border border-transparent'
-                          }`}
-                        >
-                          <div className="truncate flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm truncate">{item.title}</div>
-                            <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-                              <span>{item.sentence_count ?? 0} sents</span>
-                              {daysLeft !== null && (
-                                <span
-                                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-semibold ${
-                                    daysLeft <= 1
-                                      ? 'bg-amber-50 text-amber-700'
-                                      : 'bg-slate-100 text-slate-500'
-                                  }`}
-                                >
-                                  {daysLeft === 0 ? 'Expires today' : `${daysLeft}d left`}
-                                </span>
-                              )}
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => loadLessonById(item.id, null, item.title)}
+                            className={`group w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                              currentLesson?.id === item.id
+                                ? 'bg-blue-50 text-[#2563EB] font-semibold border border-blue-200'
+                                : 'hover:bg-slate-50 text-slate-700 border border-transparent'
+                            }`}
+                          >
+                            <div className="truncate flex-1 min-w-0">
+                              <div className="text-xs sm:text-sm truncate">{item.title}</div>
+                              <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                                <span>{item.sentence_count ?? 0} sents</span>
+                                {expiryBadge && (
+                                  <span
+                                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-semibold ${
+                                      hoursLeft !== null && hoursLeft <= 24
+                                        ? 'bg-amber-50 text-amber-700'
+                                        : 'bg-slate-100 text-slate-500'
+                                    }`}
+                                  >
+                                    {expiryBadge}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={(e) => handleDeleteOwnLesson(e, item)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                title="Remove this lesson"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
                             </div>
                           </div>
-
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={(e) => handleDeleteOwnLesson(e, item)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                              title="Remove this lesson"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
 
                     {filteredMyLessons.length === 0 && (
                       <div className="py-6 text-center text-xs text-slate-400">
-                        {lessonsList.length === 0
+                        {activeLessonsList.length === 0
                           ? 'No saved lessons yet. Paste a YouTube link above to create one!'
                           : 'No lessons match your search.'}
                       </div>
@@ -2083,7 +2104,7 @@ export default function App() {
               title="My Saved Lessons"
             >
               <FolderOpen className="w-3.5 h-3.5 text-[#2563EB]" />
-              <span>{lessonsList.length}</span>
+              <span>{activeLessonsList.length}</span>
             </button>
 
             {isAdmin && (
