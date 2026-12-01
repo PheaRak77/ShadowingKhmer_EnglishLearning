@@ -277,23 +277,21 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
         </div>
       </div>
 
-      {/* Video Cards Grid */}
+      {/* Video Cards Grid (2-column compact mobile grid matching reference!) */}
       {loading && sourceList.length === 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
           {Array.from({ length: 8 }).map((_, idx) => (
             <div
               key={idx}
-              className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm animate-pulse"
+              className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm animate-pulse"
             >
               <div className="relative aspect-video bg-slate-200/80 overflow-hidden">
                 <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
               </div>
-              <div className="p-3.5 space-y-2.5">
-                <div className="h-4 bg-slate-200/90 rounded-lg w-5/6" />
-                <div className="h-3.5 bg-slate-100 rounded-lg w-3/5" />
-                <div className="flex gap-1.5 pt-1">
-                  <div className="h-5 w-16 bg-slate-100 rounded-full" />
-                  <div className="h-5 w-20 bg-slate-100 rounded-full" />
+              <div className="p-2.5 sm:p-3.5 space-y-2">
+                <div className="h-3.5 sm:h-4 bg-slate-200/90 rounded-lg w-5/6" />
+                <div className="flex gap-1.5 pt-0.5">
+                  <div className="h-4 sm:h-5 w-16 bg-slate-100 rounded-full" />
                 </div>
               </div>
             </div>
@@ -331,7 +329,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
           {filteredCards.map((lesson, cardIndex) => {
             const level = (lesson.cefr_level || 'A2').toUpperCase();
             const levelClass = LEVEL_BADGE_STYLES[level] || LEVEL_BADGE_STYLES.A2;
@@ -346,16 +344,16 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
             const practicedCount = studiedInfo?.practiced_sentences || 0;
             const studiedPct =
               sentenceCount > 0 ? Math.min(100, Math.round((practicedCount / sentenceCount) * 100)) : 0;
-            const isAboveFold = cardIndex < 4;
+            const isAboveFold = cardIndex < 6;
 
             return (
               <div
                 key={`${activeTab}-${lesson.id}`}
                 onClick={() => onOpenLesson(lesson)}
                 onMouseEnter={() => onPrefetchLesson?.(lesson)}
-                className="card-perf group bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-blue-200 hover:-translate-y-0.5 active:scale-[0.985] transition-[transform,box-shadow,border-color] duration-150 ease-out overflow-hidden cursor-pointer flex flex-col"
+                className="card-perf group bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-blue-200 hover:-translate-y-0.5 active:scale-[0.985] transition-[transform,box-shadow,border-color] duration-150 ease-out overflow-hidden cursor-pointer flex flex-col min-w-0"
               >
-                {/* Thumbnail Header with Overlays (mqdefault = crisp 16:9 with 0 black bars & 3x faster load) */}
+                {/* Thumbnail Header with Compact Reference Overlays */}
                 <div className="relative aspect-video bg-slate-900 overflow-hidden">
                   <img
                     src={`https://i.ytimg.com/vi/${lesson.video_id}/mqdefault.jpg`}
@@ -365,51 +363,59 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                     decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200 ease-out"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/25" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
 
                   <span
-                    className={`absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border shadow-sm ${levelClass}`}
+                    className={`absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold border shadow-sm leading-tight ${levelClass}`}
                   >
                     {level}
                   </span>
 
-                  <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-black/65 backdrop-blur-sm text-amber-300">
-                    <Flame className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-black/65 backdrop-blur-sm text-amber-300 leading-tight tabular-nums">
+                    <Flame className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-amber-400 text-amber-400 shrink-0" />
                     <span>{lesson.view_count || 0}</span>
                   </span>
 
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <div className="w-12 h-12 rounded-full bg-[#2563EB]/95 text-white flex items-center justify-center shadow-xl">
+                  <div className="absolute inset-0 hidden sm:flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="w-11 h-11 rounded-full bg-[#2563EB]/95 text-white flex items-center justify-center shadow-xl">
                       <Play className="w-5 h-5 fill-white ml-0.5" />
                     </div>
                   </div>
 
-                  <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-black/70 backdrop-blur-sm text-white">
-                    <ListVideo className="w-3 h-3 text-blue-300" />
+                  <span className="absolute bottom-1.5 left-1.5 sm:bottom-2.5 sm:left-2.5 inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full sm:rounded-lg text-[10px] sm:text-[11px] font-semibold bg-black/70 backdrop-blur-sm text-white leading-tight">
+                    <ListVideo className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-blue-300 shrink-0" />
                     <span>{sentenceCount} sentences</span>
                   </span>
 
                   {studiedInfo && (
-                    <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-600/90 backdrop-blur-sm text-white">
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>Studied</span>
+                    <span
+                      className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full sm:rounded-lg text-[10px] font-bold bg-emerald-600/90 backdrop-blur-sm text-white leading-tight"
+                      title="Studied"
+                    >
+                      <CheckCircle2 className="w-3 h-3 shrink-0" />
+                      <span className="hidden sm:inline">Studied</span>
                     </span>
                   )}
                 </div>
 
-                {/* Card Body */}
-                <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
-                  <h3 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 group-hover:text-[#2563EB] transition-colors">
+                {/* Compact Uniform Card Body */}
+                <div className="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-1.5 sm:gap-2.5 min-w-0">
+                  <h3 className="text-xs sm:text-[13.5px] font-bold text-slate-900 leading-snug truncate sm:whitespace-normal sm:line-clamp-2 group-hover:text-[#2563EB] transition-colors">
                     {lesson.title}
                   </h3>
 
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="space-y-1.5 sm:space-y-2 min-w-0">
+                    <div className="flex items-center justify-between gap-1.5 min-w-0">
+                      <div className="flex items-center sm:flex-wrap gap-1 sm:gap-1.5 min-w-0 overflow-hidden">
+                        <span className="text-xs leading-none shrink-0" aria-label="English">
+                          🇺🇸
+                        </span>
                         {tagsList.map((tag, idx) => (
                           <span
                             key={idx}
-                            className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium border border-slate-200/70"
+                            className={`${
+                              idx > 0 ? 'hidden sm:inline-block ' : ''
+                            }px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] sm:text-[11px] font-medium border border-slate-200/70 truncate max-w-[115px] sm:max-w-none`}
                           >
                             {tag}
                           </span>
@@ -418,7 +424,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
 
                       {isAdmin && (
                         <div
-                          className="inline-flex items-center gap-1 shrink-0"
+                          className="inline-flex items-center gap-0.5 sm:gap-1 shrink-0"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <button
@@ -427,35 +433,35 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                               e.stopPropagation();
                               dispatch({ type: 'ADMIN_OPEN_LESSON_EDIT', payload: lesson });
                             }}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#2563EB] hover:bg-blue-50 transition-colors cursor-pointer"
+                            className="p-1 sm:p-1.5 rounded-lg text-slate-400 hover:text-[#2563EB] hover:bg-blue-50 transition-colors cursor-pointer"
                             title="Edit lesson title, level, or tags"
                           >
-                            <Pencil className="w-3.5 h-3.5" />
+                            <Pencil className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={(e) => handleAdminDeleteLesson(e, lesson)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            className="p-1 sm:p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                             title="Delete lesson"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                           </button>
                         </div>
                       )}
                     </div>
 
                     {studiedInfo && (
-                      <div className="pt-2 border-t border-slate-100 space-y-1">
-                        <div className="flex items-center justify-between text-[11px] text-slate-500">
-                          <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                            <Clock className="w-3 h-3" />
+                      <div className="pt-1.5 sm:pt-2 border-t border-slate-100 space-y-1">
+                        <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-500 gap-1">
+                          <span className="hidden sm:inline-flex items-center gap-1 font-medium text-emerald-700 truncate">
+                            <Clock className="w-3 h-3 shrink-0" />
                             <span>{formatRelativeTime(studiedInfo.last_studied_at)}</span>
                           </span>
-                          <span className="font-semibold text-slate-700">
+                          <span className="font-semibold text-slate-600 sm:text-slate-700 tabular-nums truncate">
                             {practicedCount}/{sentenceCount} practiced
                           </span>
                         </div>
-                        <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-1 sm:h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
                           <div
                             className="h-full rounded-full bg-emerald-500 transition-all"
                             style={{ width: `${Math.max(studiedPct, 8)}%` }}
