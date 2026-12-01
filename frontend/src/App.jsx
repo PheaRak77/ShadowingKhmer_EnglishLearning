@@ -1510,6 +1510,8 @@ export default function App() {
       (s.khmer_text && s.khmer_text.toLowerCase().includes(sq))
   );
 
+  const isAdmin = !isGuest && auth.user?.role === 'admin';
+
   const activeLessonsList = lessonsList.filter((item) => {
     if (isAdmin || !item.created_at) return true;
     const expMs = item.expires_at
@@ -1576,8 +1578,6 @@ export default function App() {
       } catch {}
     }
   }, [completedCount, currentLesson?.id, sentences.length, auth.token, dispatch]);
-
-  const isAdmin = !isGuest && auth.user?.role === 'admin';
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-slate-900 flex flex-col">
