@@ -184,6 +184,19 @@ function speakEnglish(text, rate = 0.95, accent = 'US') {
   window.speechSynthesis.speak(utterance);
 }
 
+// Overlap-safe subtitle matcher: always picks the LATEST sentence whose start_time <= syncedTime
+// Prevents overlapping YouTube end_time values from delaying the next subtitle!
+function findActiveSentenceForTime(sentencesList, timeSec) {
+  if (!sentencesList || sentencesList.length === 0) return null;
+  for (let i = sentencesList.length - 1; i >= 0; i--) {
+    const s = sentencesList[i];
+    if (timeSec >= Number(s.start_time || 0)) {
+      return s;
+    }
+  }
+  return sentencesList[0];
+}
+
 // Helper: Format seconds into MM:SS
 function formatSessionClock(sec) {
   const s = Math.max(0, Math.floor(sec || 0));
@@ -198,6 +211,13 @@ export default function App() {
   const syncTimerRef = useRef(null);
   const activeSentenceRef = useRef(null);
   const shadowingRef = useRef(null);
+  const playbackClockRef = useRef({
+    rawYtTime: 0,
+    wallTimeMs: 0,
+    syncedTime: 0,
+    isPlaying: false,
+  });
+  const subtitleFrameListenerRef = useRef(null);
 
   const {
     auth,
@@ -247,6 +267,7 @@ export default function App() {
     practiceMode,
     activeScreen,
     isAuthModalOpen,
+    playbackRate,
   };
 
   // Sync dark mode class & mobile browser status bar color smoothly
@@ -522,9 +543,17 @@ export default function App() {
     return () => clearInterval(timer);
   }, [creatingLesson, createProgress, dispatch]);
 
-  // Sync YouTube playback with Shadowing Engine (Repeat x1/x2/x3/∞, Pause-to-Speak, Simultaneous Play)
+  // 60fps Clock-Interpolated YouTube Sync Engine (Zero Subtitle Lag + Live Karaoke Animation)
   useEffect(() => {
-    syncTimerRef.current = setInterval(() => {
+    // Compensates YouTube IFrame API getCurrentTime() postMessage latency (~220-260ms)
+    const YT_IFRAME_LEAD_SEC = 0.25;
+    let rafId = null;
+    let lastKnownPlaying = null;
+    let lastKnownDuration = 0;
+
+    const tick = () => {
+      rafId = window.requestAnimationFrame(tick);
+
       if (
         !playerRef.current ||
         typeof playerRef.current.getCurrentTime !== 'function' ||
@@ -538,38 +567,76 @@ export default function App() {
 
       const playerState = playerRef.current.getPlayerState();
       const isPlayingNow = playerState === 1;
-      const currentTime = playerRef.current.getCurrentTime() || 0;
+      const rawYtTime = Number(playerRef.current.getCurrentTime() || 0);
       const duration =
         typeof playerRef.current.getDuration === 'function'
-          ? playerRef.current.getDuration() || 0
+          ? Math.round(playerRef.current.getDuration() || 0)
           : 0;
+      const rate = Number(snap.playbackRate || 1);
+      const nowMs = performance.now();
+      const clock = playbackClockRef.current;
 
-      dispatch({
-        type: 'SHADOWING_SET_PLAYBACK_STATUS',
-        payload: { isPlaying: isPlayingNow, currentTime, duration },
-      });
+      // Smooth 60fps interpolation between YouTube's ~200ms postMessage time ticks
+      let smoothTime = rawYtTime;
+      if (isPlayingNow) {
+        const ytChanged = Math.abs(rawYtTime - clock.rawYtTime) > 0.005;
+        const wasPaused = !clock.isPlaying;
+        if (ytChanged || wasPaused || clock.wallTimeMs === 0) {
+          clock.rawYtTime = rawYtTime;
+          clock.wallTimeMs = nowMs;
+          smoothTime = rawYtTime;
+        } else {
+          // Extrapolate smoothly up to +0.35s ahead of last YT tick (clamped so buffering never drifts)
+          const elapsedSec = Math.min(0.35, Math.max(0, (nowMs - clock.wallTimeMs) / 1000) * rate);
+          smoothTime = rawYtTime + elapsedSec;
+        }
+      } else {
+        clock.rawYtTime = rawYtTime;
+        clock.wallTimeMs = nowMs;
+        smoothTime = rawYtTime;
+      }
 
-      if (!isPlayingNow || snap.shadowing.isWaitingToSpeak) return;
+      const sh = snap.shadowing;
+      const syncedTime = Math.max(0, smoothTime + YT_IFRAME_LEAD_SEC + Number(sh.syncOffsetSec || 0));
+      clock.isPlaying = isPlayingNow;
+      clock.syncedTime = syncedTime;
+
+      // Only dispatch to React when play state or duration actually changes (zero wasted re-renders!)
+      if (
+        isPlayingNow !== lastKnownPlaying ||
+        (duration > 0 && duration !== lastKnownDuration)
+      ) {
+        lastKnownPlaying = isPlayingNow;
+        if (duration > 0) lastKnownDuration = duration;
+        dispatch({
+          type: 'SHADOWING_SET_PLAYBACK_STATUS',
+          payload: { isPlaying: isPlayingNow, duration },
+        });
+      }
+
+      // Drive 60fps karaoke word-by-word highlight & sentence progress bar with zero React re-renders
+      if (subtitleFrameListenerRef.current) {
+        subtitleFrameListenerRef.current(syncedTime, isPlayingNow);
+      }
+
+      if (!isPlayingNow || sh.isWaitingToSpeak) return;
 
       const {
         sentences: curSentences,
         activeSentenceIndex: curIdx,
-        shadowing: sh,
         practiceMode: curMode,
       } = snap;
       const currentActiveObj = curSentences.find((s) => s.sentence_index === curIdx);
 
-      // Simultaneous shadowing or non-shadowing modes: smoothly follow video time
+      // Simultaneous shadowing or continuous auto-continue: switch immediately on next sentence start
       if (
         curMode !== 'lesson' ||
         sh.playWhileSpeaking ||
         (sh.pauseMode === 'auto_continue' && sh.repeatCount === 1)
       ) {
-        const matchedSentence = curSentences.find(
-          (s) => currentTime >= s.start_time && currentTime <= s.end_time
-        );
+        const matchedSentence = findActiveSentenceForTime(curSentences, syncedTime);
         if (matchedSentence && matchedSentence.sentence_index !== curIdx) {
-          if (curIdx > 0) {
+          if (curIdx > 0 && matchedSentence.sentence_index > curIdx) {
             dispatch({ type: 'MARK_SENTENCE_COMPLETED', payload: curIdx });
           }
           dispatch({
@@ -582,11 +649,21 @@ export default function App() {
 
       if (!currentActiveObj) return;
 
-      const effectiveEnd = (currentActiveObj.end_time || 0) + (sh.endPaddingSec || 0);
-      if (currentTime >= effectiveEnd) {
+      // For repeat loops (×2 / ×3 / ∞), cap end_time cleanly against the next sentence's start_time
+      const nextObj = curSentences.find((s) => s.sentence_index === curIdx + 1);
+      const naturalEnd =
+        nextObj && Number(nextObj.start_time) > Number(currentActiveObj.start_time) + 0.35
+          ? Math.min(Number(currentActiveObj.end_time || 0), Number(nextObj.start_time))
+          : Number(currentActiveObj.end_time || 0);
+      const effectiveEnd = naturalEnd + (sh.endPaddingSec || 0);
+
+      if (syncedTime >= effectiveEnd) {
         // Infinite loop or remaining repeats on this sentence
         if (sh.repeatCount === 0 || sh.currentRepeat < sh.repeatCount) {
-          playerRef.current.seekTo(currentActiveObj.start_time, true);
+          const targetStart = Math.max(0, Number(currentActiveObj.start_time || 0));
+          clock.rawYtTime = targetStart;
+          clock.wallTimeMs = nowMs;
+          playerRef.current.seekTo(targetStart, true);
           playerRef.current.playVideo();
           if (sh.repeatCount > 0) {
             dispatch({ type: 'SHADOWING_NEXT_REPEAT' });
@@ -597,36 +674,24 @@ export default function App() {
         // Completed all repeats for this sentence
         dispatch({ type: 'MARK_SENTENCE_COMPLETED', payload: currentActiveObj.sentence_index });
 
-        if (sh.pauseMode === 'pause_to_speak') {
-          playerRef.current.pauseVideo();
-          const sentLen = Math.max(
-            1.2,
-            (currentActiveObj.end_time || 0) - (currentActiveObj.start_time || 0)
-          );
-          const pauseSec = Number((sentLen * (1 + (sh.pauseExtraPercent || 0) / 100)).toFixed(1));
-          dispatch({
-            type: 'SHADOWING_START_SPEAK_PAUSE',
-            payload: { total: pauseSec },
-          });
-        } else if (sh.pauseMode === 'manual_stop') {
-          playerRef.current.pauseVideo();
-          dispatch({ type: 'SHADOWING_UPDATE', payload: { currentRepeat: 1, isPlaying: false } });
+        if (nextObj) {
+          const nextStart = Math.max(0, Number(nextObj.start_time || 0));
+          clock.rawYtTime = nextStart;
+          clock.wallTimeMs = nowMs;
+          dispatch({ type: 'SET_ACTIVE_SENTENCE', payload: nextObj.sentence_index });
+          playerRef.current.seekTo(nextStart, true);
+          playerRef.current.playVideo();
         } else {
-          // auto_continue after repeatCount > 1
-          const nextSentence = curSentences.find((s) => s.sentence_index === curIdx + 1);
-          if (nextSentence) {
-            dispatch({ type: 'SET_ACTIVE_SENTENCE', payload: nextSentence.sentence_index });
-            playerRef.current.seekTo(nextSentence.start_time, true);
-            playerRef.current.playVideo();
-          } else {
-            playerRef.current.pauseVideo();
-          }
+          playerRef.current.pauseVideo();
         }
       }
-    }, 150);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    syncTimerRef.current = rafId;
 
     return () => {
-      if (syncTimerRef.current) clearInterval(syncTimerRef.current);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [dispatch]);
 
@@ -1162,10 +1227,14 @@ export default function App() {
 
   const handleSentenceClick = (sentence) => {
     if (!sentence) return;
+    const startSec = Math.max(0, Number(sentence.start_time || 0));
+    playbackClockRef.current.rawYtTime = startSec;
+    playbackClockRef.current.wallTimeMs = performance.now();
+    playbackClockRef.current.syncedTime = startSec;
     dispatch({ type: 'SET_ACTIVE_SENTENCE', payload: sentence.sentence_index });
     dispatch({ type: 'SHADOWING_UPDATE', payload: { openMenu: null } });
     if (playerRef.current && typeof playerRef.current.seekTo === 'function') {
-      playerRef.current.seekTo(sentence.start_time, true);
+      playerRef.current.seekTo(startSec, true);
       playerRef.current.playVideo();
     }
   };
@@ -2349,8 +2418,12 @@ export default function App() {
                 RESPONSIVE SPLIT-SCREEN WORKSPACE (IMAGE 1 DESIGN)
             ========================================================= */}
             {(() => {
-              const activeSentenceObj =
-                sentences.find((s) => s.sentence_index === activeSentenceIndex) || sentences[0];
+              const activeIdxInArray = Math.max(
+                0,
+                sentences.findIndex((s) => s.sentence_index === activeSentenceIndex)
+              );
+              const activeSentenceObj = sentences[activeIdxInArray] || sentences[0];
+              const nextSentenceObj = sentences[activeIdxInArray + 1] || null;
               const playerSizeLabel =
                 playerSize === 'compact'
                   ? 'Compact'
@@ -2448,6 +2521,26 @@ export default function App() {
                                   event.target.setPlaybackRate(playbackRate);
                                 }
                               }}
+                              onStateChange={(event) => {
+                                const ytPlaying = event.data === 1;
+                                const nowSec =
+                                  typeof event.target?.getCurrentTime === 'function'
+                                    ? Number(event.target.getCurrentTime() || 0)
+                                    : 0;
+                                playbackClockRef.current.rawYtTime = nowSec;
+                                playbackClockRef.current.wallTimeMs = performance.now();
+                                playbackClockRef.current.isPlaying = ytPlaying;
+                                dispatch({
+                                  type: 'SHADOWING_SET_PLAYBACK_STATUS',
+                                  payload: {
+                                    isPlaying: ytPlaying,
+                                    duration:
+                                      typeof event.target?.getDuration === 'function'
+                                        ? Number(event.target.getDuration() || 0)
+                                        : 0,
+                                  },
+                                });
+                              }}
                             />
                           </Suspense>
                         ) : (
@@ -2478,10 +2571,13 @@ export default function App() {
                       onChangePlaybackRate={handleChangePlaybackRate}
                     />
 
-                    {/* Active Sentence Hero Spotlight Card (IPA, Intonation, Stress, Khmer, Play-while-speaking) */}
+                    {/* Active Sentence Hero Spotlight Card (60fps Live Karaoke Sync, IPA, Intonation, Stress, Khmer) */}
                     {practiceMode === 'lesson' && activeSentenceObj && (
                       <ShadowingSpotlightCard
                         activeSentence={activeSentenceObj}
+                        nextSentence={nextSentenceObj}
+                        subtitleFrameListenerRef={subtitleFrameListenerRef}
+                        playbackClockRef={playbackClockRef}
                         onWordClick={handleWordClick}
                         onSpeakSentence={(text) =>
                           speakEnglish(text, playbackRate, shadowing.accent)

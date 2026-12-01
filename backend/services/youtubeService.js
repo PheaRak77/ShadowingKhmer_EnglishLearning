@@ -282,6 +282,15 @@ export function parseVttAndMergeSentences(vttContent) {
     flushBufferSegment(bufferText, bufferStart ?? 0, bufferEnd ?? (bufferStart ?? 0) + 3);
   }
 
+  // Clamp overlapping sentence end_times cleanly against the next sentence's start_time for instant subtitle sync
+  for (let idx = 0; idx < mergedSentences.length - 1; idx++) {
+    const cur = mergedSentences[idx];
+    const next = mergedSentences[idx + 1];
+    if (next.start_time > cur.start_time + 0.3 && cur.end_time > next.start_time) {
+      cur.end_time = Number(next.start_time.toFixed(2));
+    }
+  }
+
   return mergedSentences.filter((s) => s.start_time <= MAX_VIDEO_DURATION_SECONDS).slice(0, 100);
 }
 

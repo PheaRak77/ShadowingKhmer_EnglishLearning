@@ -187,6 +187,7 @@ export const initialState = {
     speakCountdownTotal: 0,
     playWhileSpeaking: false,
     endPaddingSec: 0, // 0 | 0.4 | 0.8 ("Last word cut?")
+    syncOffsetSec: 0, // 0 | 0.3 | 0.6 | -0.3 (fine-tune subtitle lead/lag)
     accent: 'US', // 'US' | 'UK'
     showIPA: true,
     showIntonation: true,
@@ -1412,13 +1413,12 @@ export function appReducer(state, action) {
       };
 
     case 'SHADOWING_SET_PLAYBACK_STATUS': {
-      const { isPlaying, currentTime, duration } = action.payload;
-      const roundedTime = Math.round((currentTime || 0) * 5) / 5;
-      const roundedDur = Math.round((duration || 0));
+      const { isPlaying, duration } = action.payload;
+      const roundedDur = Math.round(duration || 0);
+      const nextDuration = roundedDur > 0 ? roundedDur : state.shadowing.duration;
       if (
         state.shadowing.isPlaying === isPlaying &&
-        state.shadowing.currentTime === roundedTime &&
-        (roundedDur === 0 || state.shadowing.duration === roundedDur)
+        state.shadowing.duration === nextDuration
       ) {
         return state;
       }
@@ -1427,8 +1427,7 @@ export function appReducer(state, action) {
         shadowing: {
           ...state.shadowing,
           isPlaying,
-          currentTime: roundedTime,
-          duration: roundedDur > 0 ? roundedDur : state.shadowing.duration,
+          duration: nextDuration,
         },
       };
     }
