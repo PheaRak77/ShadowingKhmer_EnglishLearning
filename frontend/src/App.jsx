@@ -1699,7 +1699,7 @@ export default function App() {
       )}
 
       {/* =========================================================
-          APPLE-STYLE ULTRA-CLEAN NAVIGATION BAR
+          CLAUDE-INSPIRED ULTRA-CLEAN ORGANIZED NAVIGATION BAR
       ========================================================= */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/70 [transform:translateZ(0)]">
         {(loadingLesson || library?.loading) && (
@@ -1707,18 +1707,18 @@ export default function App() {
             <div className="h-full w-1/2 bg-gradient-to-r from-blue-400 via-[#2563EB] to-indigo-500 animate-indeterminate" />
           </div>
         )}
-        <div className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-2 sm:gap-4">
-          {/* Left: Minimalist Brand + Tablet Triggers (Hidden on tiny phones so header never clips) */}
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6 h-14 sm:h-[60px] flex items-center justify-between gap-2 sm:gap-3">
+          {/* Left: Minimalist Brand + Tablet Quick Triggers */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' })}
               className="flex items-center gap-2 cursor-pointer group whitespace-nowrap shrink-0"
             >
-              <div className="w-7 h-7 rounded-lg bg-[#2563EB] flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+              <div className="w-8 h-8 rounded-xl bg-[#2563EB] flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
                 <Headphones className="w-4 h-4" />
               </div>
-              <span className="font-bold text-sm sm:text-[15px] tracking-tight text-slate-900">
+              <span className="font-extrabold text-sm sm:text-[15px] tracking-tight text-slate-900">
                 Shadowing<span className="text-[#2563EB]">Khmer</span>
               </span>
             </button>
@@ -1732,7 +1732,7 @@ export default function App() {
                   : 'bg-slate-100 hover:bg-slate-200/70 text-slate-700'
               }`}
             >
-              <span>All Lessons</span>
+              <span>Lessons</span>
             </button>
 
             <button
@@ -1754,21 +1754,21 @@ export default function App() {
             </button>
           </div>
 
-          {/* Center: Clean Airy Apple.com-Style Navigation Links (Desktop >= lg) */}
-          <nav className="hidden lg:flex items-center gap-6">
+          {/* Center: Clean Organized Pill Navigation Track (Desktop >= lg, Zero Overlap!) */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden lg:flex items-center gap-0.5 xl:gap-1 p-1 rounded-full bg-slate-100/80 border border-slate-200/70 shrink-0"
+          >
             <button
               type="button"
               onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' })}
-              className={`relative py-4 text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 xl:px-3.5 py-1.5 rounded-full text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
                 activeScreen === 'library'
-                  ? 'font-semibold text-slate-900'
-                  : 'font-medium text-slate-500 hover:text-slate-900'
+                  ? 'bg-white text-slate-900 font-bold shadow-sm'
+                  : 'font-medium text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span>All Lessons</span>
-              {activeScreen === 'library' && (
-                <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#2563EB]" />
-              )}
+              All Lessons
             </button>
 
             {[
@@ -1784,17 +1784,14 @@ export default function App() {
                   key={navItem.id}
                   type="button"
                   onClick={() => handleSelectPracticeMode(navItem.id)}
-                  className={`relative py-4 inline-flex items-center gap-1 text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-2.5 xl:px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
-                      ? 'font-semibold text-slate-900'
-                      : 'font-medium text-slate-500 hover:text-slate-900'
+                      ? 'bg-white text-slate-900 font-bold shadow-sm'
+                      : 'font-medium text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <span>{navItem.label}</span>
                   {isLocked && <Lock className="w-3 h-3 text-slate-400" />}
-                  {isActive && (
-                    <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#2563EB]" />
-                  )}
                 </button>
               );
             })}
@@ -1802,17 +1799,16 @@ export default function App() {
             <button
               type="button"
               onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'grammarCourse' })}
-              className={`relative py-4 text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 xl:px-3.5 py-1.5 rounded-full text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
                 activeScreen === 'grammarCourse'
-                  ? 'font-semibold text-slate-900'
-                  : 'font-medium text-slate-500 hover:text-slate-900'
+                  ? 'bg-white text-slate-900 font-bold shadow-sm'
+                  : 'font-medium text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span>Grammar</span>
-              {activeScreen === 'grammarCourse' && (
-                <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#2563EB]" />
-              )}
+              Grammar
             </button>
+
+            <div className="h-4 w-px bg-slate-200/80 mx-0.5" />
 
             <button
               type="button"
@@ -1821,36 +1817,20 @@ export default function App() {
                   ? dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'login' })
                   : dispatch({ type: 'TOGGLE_LESSONS_DRAWER' })
               }
-              className={`relative py-4 inline-flex items-center gap-1.5 text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
                 isLessonsDrawerOpen
-                  ? 'font-semibold text-[#2563EB]'
-                  : 'font-medium text-slate-500 hover:text-slate-900'
+                  ? 'bg-white text-[#2563EB] font-bold shadow-sm'
+                  : 'font-medium text-slate-600 hover:text-slate-900'
               }`}
+              title="Open your saved personal lessons"
             >
               <span>My Lessons ({activeLessonsList.length})</span>
               {isGuest ? (
                 <Lock className="w-3 h-3 text-slate-400" />
               ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
+                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
               )}
             </button>
-
-            {!isGuest && (
-              <button
-                type="button"
-                onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' })}
-                className={`relative py-4 text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
-                  activeScreen === 'progress'
-                    ? 'font-semibold text-slate-900'
-                    : 'font-medium text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                <span>My Progress</span>
-                {activeScreen === 'progress' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#2563EB]" />
-                )}
-              </button>
-            )}
 
             {isAdmin && (
               <button
@@ -1858,19 +1838,16 @@ export default function App() {
                 onClick={() =>
                   dispatch({
                     type: 'SET_ACTIVE_SCREEN',
-                    payload: activeScreen === 'admin' ? 'workspace' : 'admin',
+                    payload: activeScreen === 'admin' ? 'library' : 'admin',
                   })
                 }
-                className={`relative py-4 inline-flex items-center gap-1.5 text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-2.5 xl:px-3 py-1.5 rounded-full text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
                   activeScreen === 'admin'
-                    ? 'font-semibold text-[#2563EB]'
-                    : 'font-medium text-slate-500 hover:text-slate-900'
+                    ? 'bg-[#2563EB] text-white font-bold shadow-sm'
+                    : 'font-semibold text-[#2563EB] hover:bg-blue-50'
                 }`}
               >
-                <span>Admin</span>
-                {activeScreen === 'admin' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#2563EB]" />
-                )}
+                Admin
               </button>
             )}
           </nav>
@@ -2066,33 +2043,32 @@ export default function App() {
               <>
                 {auth.user.google_id ? (
                   <span
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50/80 border border-emerald-200/80 text-emerald-700 text-xs font-medium whitespace-nowrap"
+                    className="w-8 h-8 rounded-full bg-emerald-50/80 border border-emerald-200/80 text-emerald-700 inline-flex items-center justify-center shrink-0"
                     title={`Verified Google Account: ${auth.user.email}`}
                   >
                     <GoogleIcon className="w-3.5 h-3.5" />
-                    <span className="hidden xl:inline">Google</span>
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={handleConnectRealGoogle}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+                    className="w-8 h-8 xl:w-auto xl:px-2.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     title="Connect your Google account"
                   >
-                    <GoogleIcon className="w-3.5 h-3.5" />
-                    <span>Connect Google</span>
+                    <GoogleIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden 2xl:inline">Google</span>
                   </button>
                 )}
 
                 <button
                   type="button"
                   onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' })}
-                  className={`flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full border text-left transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border text-left transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     activeScreen === 'progress'
                       ? 'bg-blue-50 border-blue-200'
                       : 'bg-white border-slate-200/90 hover:bg-slate-50'
                   }`}
-                  title={`Open My Progress — Level ${studentProgress.levelObj.level} (${studentProgress.levelObj.name} · ${studentProgress.levelObj.cefr})`}
+                  title={`My Progress — Level ${studentProgress.levelObj.level} (${studentProgress.levelObj.name} · ${studentProgress.levelObj.cefr})`}
                 >
                   {auth.user.avatar_url ? (
                     <img
@@ -2106,30 +2082,14 @@ export default function App() {
                     </div>
                   )}
                   <div className="min-w-0 leading-tight">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-slate-900 max-w-[105px] truncate">
+                    <div className="flex items-center gap-1">
+                      <span className="text-xs font-bold text-slate-900 max-w-[92px] truncate">
                         {auth.user.username}
                       </span>
-                      <span className="text-xs leading-none" aria-label="Cambodia">
+                      <span className="text-[11px] leading-none" aria-label="Cambodia">
                         🇰🇭
                       </span>
-                      {!isGuest && (
-                <button
-                  type="button"
-                  onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' })}
-                  className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
-                    activeScreen === 'progress'
-                      ? 'bg-[#2563EB] text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  <span>My Progress</span>
-                  <span className="text-[10px] opacity-85">
-                    Lv.{studentProgress.levelObj.level} · {studentProgress.totalXp} XP
-                  </span>
-                </button>
-              )}
-              {isAdmin && (
+                      {isAdmin && (
                         <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold uppercase bg-[#2563EB] text-white">
                           Admin
                         </span>
