@@ -51,6 +51,7 @@ import ConfirmModal from './components/ConfirmModal.jsx';
 import CreateLessonModal from './components/CreateLessonModal.jsx';
 import Footer from './components/Footer.jsx';
 import { ensureGoogleGsiLoaded } from './utils/googleGsi.js';
+import { findActiveSentenceForTime } from './utils/subtitleTiming.js';
 
 // Code-split heavy secondary views & YouTube player so first-page load is blazingly fast
 const YouTube = lazy(() => import('react-youtube'));
@@ -184,19 +185,6 @@ function speakEnglish(text, rate = 0.95, accent = 'US') {
   window.speechSynthesis.speak(utterance);
 }
 
-// Overlap-safe subtitle matcher: always picks the LATEST sentence whose start_time <= syncedTime
-// Prevents overlapping YouTube end_time values from delaying the next subtitle!
-function findActiveSentenceForTime(sentencesList, timeSec) {
-  if (!sentencesList || sentencesList.length === 0) return null;
-  for (let i = sentencesList.length - 1; i >= 0; i--) {
-    const s = sentencesList[i];
-    if (timeSec >= Number(s.start_time || 0)) {
-      return s;
-    }
-  }
-  return sentencesList[0];
-}
-
 // Helper: Format seconds into MM:SS
 function formatSessionClock(sec) {
   const s = Math.max(0, Math.floor(sec || 0));
@@ -217,7 +205,8 @@ export default function App() {
     syncedTime: 0,
     isPlaying: false,
   });
-  const subtitleFrameListenerRef = useRef(null);
+  const playbackListenersRef = useRef(new Set());
+  const transcriptUserScrollUntilRef = useRef(0);
 
   const {
     auth,
@@ -508,16 +497,29 @@ export default function App() {
   }, [auth.token]);
 
   // Smoothly auto-scroll ONLY inside the transcript list container (never yanking the whole page)
+  // Smoothly keep the active transcript row comfortably in upper-middle view (34% down) so upcoming lines stay visible
+  // Automatically pauses auto-scroll briefly when the user scrolls manually so it never fights user control
   useEffect(() => {
     const el = activeSentenceRef.current;
     if (practiceMode !== 'lesson' || !el) return;
+    if (Date.now() < transcriptUserScrollUntilRef.current) return;
     const container = el.parentElement;
     if (!container) return;
-    const targetTop = el.offsetTop - container.offsetTop - container.clientHeight / 2 + el.clientHeight / 2;
-    container.scrollTo({
-      top: Math.max(0, targetTop),
-      behavior: 'smooth',
-    });
+
+    const elTop = el.offsetTop - container.offsetTop;
+    const viewTop = container.scrollTop;
+    const viewHeight = container.clientHeight;
+    const idealTop = Math.max(0, elTop - viewHeight * 0.34);
+
+    // Only scroll if the active row moved meaningfully away from the comfortable reading zone
+    const distanceFromIdeal = Math.abs(viewTop - idealTop);
+    const outOfSweetSpot = elTop < viewTop + 36 || elTop + el.clientHeight > viewTop + viewHeight - 56;
+    if (outOfSweetSpot || distanceFromIdeal > 42) {
+      container.scrollTo({
+        top: idealTop,
+        behavior: 'smooth',
+      });
+    }
   }, [activeSentenceIndex, practiceMode]);
 
   // Animate loading percentage smoothly while extracting & translating a YouTube lesson
@@ -543,10 +545,10 @@ export default function App() {
     return () => clearInterval(timer);
   }, [creatingLesson, createProgress, dispatch]);
 
-  // 60fps Clock-Interpolated YouTube Sync Engine (Zero Subtitle Lag + Live Karaoke Animation)
+  // 60fps Clock-Interpolated YouTube Sync Engine (Zero Subtitle Lag + Live Karaoke across Spotlight & Transcript)
   useEffect(() => {
-    // Compensates YouTube IFrame API getCurrentTime() postMessage latency (~220-260ms)
-    const YT_IFRAME_LEAD_SEC = 0.25;
+    // Tight latency compensation (+0.08s) + capped 0.20s interpolation so subtitles stay dead-on without jumping early
+    const YT_IFRAME_LEAD_SEC = 0.08;
     let rafId = null;
     let lastKnownPlaying = null;
     let lastKnownDuration = 0;
@@ -576,7 +578,7 @@ export default function App() {
       const nowMs = performance.now();
       const clock = playbackClockRef.current;
 
-      // Smooth 60fps interpolation between YouTube's ~200ms postMessage time ticks
+      // Smooth 60fps interpolation between YouTube's ~200ms postMessage ticks (clamped tightly to prevent overshoot)
       let smoothTime = rawYtTime;
       if (isPlayingNow) {
         const ytChanged = Math.abs(rawYtTime - clock.rawYtTime) > 0.005;
@@ -586,8 +588,7 @@ export default function App() {
           clock.wallTimeMs = nowMs;
           smoothTime = rawYtTime;
         } else {
-          // Extrapolate smoothly up to +0.35s ahead of last YT tick (clamped so buffering never drifts)
-          const elapsedSec = Math.min(0.35, Math.max(0, (nowMs - clock.wallTimeMs) / 1000) * rate);
+          const elapsedSec = Math.min(0.2, Math.max(0, (nowMs - clock.wallTimeMs) / 1000) * rate);
           smoothTime = rawYtTime + elapsedSec;
         }
       } else {
@@ -614,9 +615,11 @@ export default function App() {
         });
       }
 
-      // Drive 60fps karaoke word-by-word highlight & sentence progress bar with zero React re-renders
-      if (subtitleFrameListenerRef.current) {
-        subtitleFrameListenerRef.current(syncedTime, isPlayingNow);
+      // Broadcast 60fps live clock to BOTH Spotlight card & active Transcript row with zero React re-renders
+      if (playbackListenersRef.current.size > 0) {
+        playbackListenersRef.current.forEach((listener) => {
+          listener(syncedTime, isPlayingNow);
+        });
       }
 
       if (!isPlayingNow || sh.isWaitingToSpeak) return;
@@ -2576,7 +2579,7 @@ export default function App() {
                       <ShadowingSpotlightCard
                         activeSentence={activeSentenceObj}
                         nextSentence={nextSentenceObj}
-                        subtitleFrameListenerRef={subtitleFrameListenerRef}
+                        playbackListenersRef={playbackListenersRef}
                         playbackClockRef={playbackClockRef}
                         onWordClick={handleWordClick}
                         onSpeakSentence={(text) =>
@@ -2813,6 +2816,9 @@ export default function App() {
                   <ShadowingRightPanel
                     filteredSentences={filteredSentences}
                     activeSentenceRef={activeSentenceRef}
+                    playbackListenersRef={playbackListenersRef}
+                    playbackClockRef={playbackClockRef}
+                    transcriptUserScrollUntilRef={transcriptUserScrollUntilRef}
                     isGuest={isGuest}
                     onSentenceClick={handleSentenceClick}
                     onWordClick={handleWordClick}

@@ -1,9 +1,8 @@
-import React, { memo } from 'react';
+import React, { memo, useEffect, useMemo, useRef } from 'react';
 import {
   Search,
   Volume2,
   Check,
-  CheckCircle2,
   BookmarkPlus,
   Loader2,
   X,
@@ -17,10 +16,259 @@ import {
   Lock,
 } from 'lucide-react';
 import { useAppContext } from '../reducer/appReducer.js';
+import {
+  computeWordTimingWindows,
+  getEffectiveSentenceWindow,
+  findActiveWordIndex,
+} from '../utils/subtitleTiming.js';
+
+// Memoized row: only the 2 rows whose active/completed/khmer state changes re-render (30x faster transcript!)
+const TranscriptRow = memo(function TranscriptRow({
+  sentence,
+  nextSentence,
+  isActive,
+  isPlaying,
+  isKhmerShown,
+  isCompleted,
+  activeSentenceRef,
+  playbackListenersRef,
+  playbackClockRef,
+  onSelectSentence,
+  onWordClick,
+  onSpeakText,
+  onToggleComplete,
+  onToggleKhmer,
+}) {
+  const words = useMemo(() => String(sentence.english_text || '').split(' '), [sentence.english_text]);
+  const wordWindows = useMemo(() => (isActive ? computeWordTimingWindows(words) : []), [isActive, words]);
+  const { segStart, segDuration } = useMemo(
+    () => (isActive ? getEffectiveSentenceWindow(sentence, nextSentence) : { segStart: 0, segDuration: 1 }),
+    [isActive, sentence, nextSentence]
+  );
+
+  const handlersRef = useRef({
+    onSelectSentence,
+    onWordClick,
+    onSpeakText,
+    onToggleComplete,
+    onToggleKhmer,
+  });
+  handlersRef.current = {
+    onSelectSentence,
+    onWordClick,
+    onSpeakText,
+    onToggleComplete,
+    onToggleKhmer,
+  };
+
+  const progressBarRef = useRef(null);
+  const wordNodeRefs = useRef([]);
+  const lastActiveWordIdxRef = useRef(-2);
+  const lastPlayingStateRef = useRef(false);
+
+  // Subscribe ONLY the active transcript row to the 60fps playback clock (ZERO React re-renders per frame!)
+  useEffect(() => {
+    if (!isActive) return undefined;
+    const listeners = playbackListenersRef?.current;
+    if (!listeners) return undefined;
+
+    wordNodeRefs.current.length = words.length;
+    lastActiveWordIdxRef.current = -2;
+    lastPlayingStateRef.current = false;
+
+    const applyFrame = (syncedTime, playingNow) => {
+      const barEl = progressBarRef.current;
+      const progress = Math.max(0, Math.min(1, (syncedTime - segStart) / segDuration));
+
+      if (barEl) {
+        barEl.style.transform = `scaleX(${playingNow || progress > 0.01 ? progress : 0})`;
+        barEl.style.opacity = playingNow ? '1' : progress > 0.01 ? '0.45' : '0';
+      }
+
+      if (!playingNow) {
+        if (lastPlayingStateRef.current) {
+          lastPlayingStateRef.current = false;
+          lastActiveWordIdxRef.current = -2;
+          for (let i = 0; i < wordNodeRefs.current.length; i++) {
+            const node = wordNodeRefs.current[i];
+            if (node) node.removeAttribute('data-play-state');
+          }
+        }
+        return;
+      }
+
+      lastPlayingStateRef.current = true;
+      const activeIdx = findActiveWordIndex(wordWindows, progress);
+
+      if (activeIdx !== lastActiveWordIdxRef.current) {
+        lastActiveWordIdxRef.current = activeIdx;
+        for (let i = 0; i < wordNodeRefs.current.length; i++) {
+          const node = wordNodeRefs.current[i];
+          if (!node) continue;
+          if (i < activeIdx) {
+            node.setAttribute('data-play-state', 'spoken');
+          } else if (i === activeIdx) {
+            node.setAttribute('data-play-state', 'active');
+          } else {
+            node.setAttribute('data-play-state', 'upcoming');
+          }
+        }
+      }
+    };
+
+    listeners.add(applyFrame);
+    if (playbackClockRef?.current) {
+      applyFrame(playbackClockRef.current.syncedTime || segStart, playbackClockRef.current.isPlaying);
+    }
+
+    return () => {
+      listeners.delete(applyFrame);
+      for (let i = 0; i < wordNodeRefs.current.length; i++) {
+        const node = wordNodeRefs.current[i];
+        if (node) node.removeAttribute('data-play-state');
+      }
+    };
+  }, [isActive, segStart, segDuration, words.length, wordWindows, playbackListenersRef, playbackClockRef]);
+
+  return (
+    <div
+      ref={isActive ? activeSentenceRef : null}
+      onClick={() => handlersRef.current.onSelectSentence(sentence)}
+      className={`row-perf relative group px-4 py-3.5 transition-colors duration-100 cursor-pointer flex items-start gap-3 active:bg-blue-100/50 ${
+        isActive
+          ? 'bg-blue-50/75 border-l-[3px] border-l-[#2563EB]'
+          : 'border-l-[3px] border-l-transparent hover:bg-slate-50/90'
+      }`}
+    >
+      {/* Circular Number / Live Equalizer / Emerald Check Badge */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          handlersRef.current.onToggleComplete(sentence.sentence_index);
+        }}
+        title={isCompleted ? 'Marked as practiced' : 'Mark as practiced'}
+        className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-all cursor-pointer ${
+          isActive
+            ? 'bg-[#2563EB] text-white shadow-sm'
+            : isCompleted
+            ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
+            : 'bg-white border border-slate-200 text-slate-500 group-hover:border-blue-300 group-hover:text-[#2563EB]'
+        }`}
+      >
+        {isActive && isPlaying ? (
+          <span className="inline-flex items-end gap-[2px] h-3">
+            <span className="w-[2px] h-full rounded-full bg-white animate-wave-bar" />
+            <span
+              className="w-[2px] h-full rounded-full bg-white animate-wave-bar"
+              style={{ animationDelay: '0.18s' }}
+            />
+            <span
+              className="w-[2px] h-full rounded-full bg-white animate-wave-bar"
+              style={{ animationDelay: '0.36s' }}
+            />
+          </span>
+        ) : isCompleted && !isActive ? (
+          <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+        ) : (
+          sentence.sentence_index
+        )}
+      </button>
+
+      {/* Sentence English (with 60fps Live Word Highlight on Active Row) + Optional Khmer */}
+      <div className="flex-1 min-w-0 pt-0.5">
+        <div
+          className={`text-[13px] sm:text-sm leading-relaxed flex flex-wrap gap-x-1 ${
+            isActive
+              ? 'font-semibold text-slate-900'
+              : isCompleted
+              ? 'font-medium text-slate-500'
+              : 'font-medium text-slate-800'
+          }`}
+        >
+          {words.map((word, wIdx) => (
+            <span
+              key={wIdx}
+              ref={
+                isActive
+                  ? (el) => {
+                      wordNodeRefs.current[wIdx] = el;
+                    }
+                  : undefined
+              }
+              onClick={(e) => handlersRef.current.onWordClick(e, word, sentence)}
+              className={`${
+                isActive ? 'transcript-word ' : ''
+              }hover:bg-blue-100/80 hover:text-[#2563EB] rounded px-0.5 transition-colors cursor-pointer`}
+              title="Click to pronounce or save word"
+            >
+              {word}
+            </span>
+          ))}
+        </div>
+
+        {isKhmerShown && sentence.khmer_text && (
+          <div className="khmer-pill mt-2 px-2.5 py-1.5 rounded-xl bg-amber-50/75 border border-amber-200/60 text-slate-700 text-xs khmer-text leading-relaxed">
+            {sentence.khmer_text}
+          </div>
+        )}
+      </div>
+
+      {/* Compact Subtle Action Icons */}
+      <div
+        className="flex items-center gap-0.5 shrink-0 opacity-85 sm:opacity-80 group-hover:opacity-100 transition-opacity"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={() => handlersRef.current.onSpeakText(sentence.english_text)}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-[#2563EB] hover:bg-blue-50 transition-colors cursor-pointer"
+          title="Listen to sentence"
+        >
+          <Volume2 className="w-3.5 h-3.5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handlersRef.current.onToggleKhmer(sentence.sentence_index)}
+          className={`px-1.5 py-0.5 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer khmer-text ${
+            isKhmerShown
+              ? 'bg-[#2563EB] text-white border-[#2563EB]'
+              : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+          }`}
+          title="Toggle Khmer translation"
+        >
+          ខ្មែរ
+        </button>
+      </div>
+
+      {/* 60fps Live Progress Line along bottom edge of Active Transcript Row */}
+      {isActive && (
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] bg-blue-100/60 overflow-hidden">
+          <div
+            ref={progressBarRef}
+            className="transcript-progress-fill h-full w-full origin-left bg-gradient-to-r from-[#2563EB] via-blue-500 to-cyan-400"
+            style={{ transform: 'scaleX(0)', opacity: 0 }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}, (prev, next) =>
+  prev.sentence === next.sentence &&
+  prev.isActive === next.isActive &&
+  prev.isKhmerShown === next.isKhmerShown &&
+  prev.isCompleted === next.isCompleted &&
+  (!next.isActive || prev.isPlaying === next.isPlaying) &&
+  (!next.isActive || prev.nextSentence === next.nextSentence)
+);
 
 function ShadowingRightPanel({
   filteredSentences,
   activeSentenceRef,
+  playbackListenersRef,
+  playbackClockRef,
+  transcriptUserScrollUntilRef,
   isGuest,
   onSentenceClick,
   onWordClick,
@@ -45,12 +293,42 @@ function ShadowingRightPanel({
     shadowing,
   } = state;
 
-  const { rightTab } = shadowing;
+  const { rightTab, isPlaying } = shadowing;
   const completedCount = Object.values(completedSentencesMap).filter(Boolean).length;
 
   const otherVideos = (library?.lessons || []).filter(
     (item) => item.id !== currentLesson?.id
   );
+
+  // Map sentence_index -> next sentence quickly for exact live progress clamping
+  const nextSentenceByIndex = useMemo(() => {
+    const map = new Map();
+    for (let i = 0; i < sentences.length - 1; i++) {
+      map.set(sentences[i].sentence_index, sentences[i + 1]);
+    }
+    return map;
+  }, [sentences]);
+
+  const handleToggleComplete = (sentenceIndex) => {
+    dispatch({ type: 'TOGGLE_COMPLETE_SENTENCE', payload: sentenceIndex });
+  };
+
+  const handleToggleKhmer = (sentenceIndex) => {
+    dispatch({ type: 'TOGGLE_SENTENCE_KHMER', payload: sentenceIndex });
+  };
+
+  const handleManualUserScroll = () => {
+    if (transcriptUserScrollUntilRef) {
+      transcriptUserScrollUntilRef.current = Date.now() + 4500;
+    }
+  };
+
+  const handleRowSelect = (sentence) => {
+    if (transcriptUserScrollUntilRef) {
+      transcriptUserScrollUntilRef.current = 0;
+    }
+    onSentenceClick(sentence);
+  };
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
@@ -89,15 +367,21 @@ function ShadowingRightPanel({
       ========================================================= */}
       {rightTab === 'transcript' && (
         <>
-          {/* Sentence Count & Khmer List Toggle */}
+          {/* Sentence Count, Live Follow Indicator & Khmer List Toggle */}
           <div className="px-4 pt-3.5 pb-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs sm:text-[13px] font-semibold text-slate-500">
                 {sentences.length} sentences
               </span>
               {completedCount > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-bold text-emerald-700">
                   {completedCount}/{sentences.length} done
+                </span>
+              )}
+              {isPlaying && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200/80 text-[10px] font-bold text-[#2563EB]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] animate-pulse" />
+                  <span>Live sync</span>
                 </span>
               )}
             </div>
@@ -216,116 +500,31 @@ function ShadowingRightPanel({
             </div>
           )}
 
-          {/* Clean Airy Sentence Rows List */}
-          <div className="divide-y divide-slate-100 max-h-[540px] lg:max-h-[610px] overflow-y-auto smooth-scroll border-t border-slate-100">
-            {filteredSentences.map((s) => {
-              const isActive = activeSentenceIndex === s.sentence_index;
-              const isKhmerShown = !!visibleKhmerMap[s.sentence_index];
-              const isCompleted = !!completedSentencesMap[s.sentence_index];
-              const words = s.english_text.split(' ');
-
-              return (
-                <div
-                  key={s.id || s.sentence_index}
-                  ref={isActive ? activeSentenceRef : null}
-                  onClick={() => onSentenceClick(s)}
-                  className={`row-perf group px-4 py-3.5 transition-colors duration-100 cursor-pointer flex items-start gap-3 active:bg-blue-100/50 ${
-                    isActive
-                      ? 'bg-blue-50/75 border-l-[3px] border-l-[#2563EB]'
-                      : 'border-l-[3px] border-l-transparent hover:bg-slate-50/90'
-                  }`}
-                >
-                  {/* Circular Number / Emerald Check Badge (exact Image 1 style) */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      dispatch({
-                        type: 'TOGGLE_COMPLETE_SENTENCE',
-                        payload: s.sentence_index,
-                      });
-                    }}
-                    title={isCompleted ? 'Marked as practiced' : 'Mark as practiced'}
-                    className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-all cursor-pointer ${
-                      isActive
-                        ? 'bg-[#2563EB] text-white shadow-sm'
-                        : isCompleted
-                        ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
-                        : 'bg-white border border-slate-200 text-slate-500 group-hover:border-blue-300 group-hover:text-[#2563EB]'
-                    }`}
-                  >
-                    {isCompleted && !isActive ? (
-                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                    ) : (
-                      s.sentence_index
-                    )}
-                  </button>
-
-                  {/* Sentence English + Optional Khmer */}
-                  <div className="flex-1 min-w-0 pt-0.5">
-                    <div
-                      className={`text-[13px] sm:text-sm leading-relaxed flex flex-wrap gap-x-1 ${
-                        isActive
-                          ? 'font-semibold text-slate-900'
-                          : isCompleted
-                          ? 'font-medium text-slate-500'
-                          : 'font-medium text-slate-800'
-                      }`}
-                    >
-                      {words.map((word, wIdx) => (
-                        <span
-                          key={wIdx}
-                          onClick={(e) => onWordClick(e, word, s)}
-                          className="hover:bg-blue-100/80 hover:text-[#2563EB] rounded px-0.5 transition-colors cursor-pointer"
-                          title="Click to pronounce or save word"
-                        >
-                          {word}
-                        </span>
-                      ))}
-                    </div>
-
-                    {isKhmerShown && s.khmer_text && (
-                      <div className="khmer-pill mt-2 px-2.5 py-1.5 rounded-xl bg-amber-50/75 border border-amber-200/60 text-slate-700 text-xs khmer-text leading-relaxed">
-                        {s.khmer_text}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Compact Subtle Action Icons */}
-                  <div
-                    className="flex items-center gap-0.5 shrink-0 opacity-85 sm:opacity-80 group-hover:opacity-100 transition-opacity"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onSpeakText(s.english_text)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#2563EB] hover:bg-blue-50 transition-colors cursor-pointer"
-                      title="Listen to sentence"
-                    >
-                      <Volume2 className="w-3.5 h-3.5" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        dispatch({
-                          type: 'TOGGLE_SENTENCE_KHMER',
-                          payload: s.sentence_index,
-                        })
-                      }
-                      className={`px-1.5 py-0.5 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer khmer-text ${
-                        isKhmerShown
-                          ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                          : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
-                      }`}
-                      title="Toggle Khmer translation"
-                    >
-                      ខ្មែរ
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+          {/* Clean Airy Sentence Rows List (Memoized 60fps Live Follow) */}
+          <div
+            onWheel={handleManualUserScroll}
+            onTouchStart={handleManualUserScroll}
+            className="divide-y divide-slate-100 max-h-[540px] lg:max-h-[610px] overflow-y-auto smooth-scroll border-t border-slate-100"
+          >
+            {filteredSentences.map((s) => (
+              <TranscriptRow
+                key={s.id || s.sentence_index}
+                sentence={s}
+                nextSentence={nextSentenceByIndex.get(s.sentence_index) || null}
+                isActive={activeSentenceIndex === s.sentence_index}
+                isPlaying={isPlaying}
+                isKhmerShown={!!visibleKhmerMap[s.sentence_index]}
+                isCompleted={!!completedSentencesMap[s.sentence_index]}
+                activeSentenceRef={activeSentenceRef}
+                playbackListenersRef={playbackListenersRef}
+                playbackClockRef={playbackClockRef}
+                onSelectSentence={handleRowSelect}
+                onWordClick={onWordClick}
+                onSpeakText={onSpeakText}
+                onToggleComplete={handleToggleComplete}
+                onToggleKhmer={handleToggleKhmer}
+              />
+            ))}
 
             {filteredSentences.length === 0 && (
               <div className="py-12 px-4 text-center text-xs text-slate-400">

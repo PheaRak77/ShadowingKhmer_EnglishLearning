@@ -10,37 +10,21 @@ import {
   HelpCircle,
   Languages,
   ChevronDown,
-  Zap,
+  Minus,
+  Plus,
 } from 'lucide-react';
 import { useAppContext } from '../reducer/appReducer.js';
 import { analyzeSentenceTokens } from '../utils/phonetics.js';
-
-const SYNC_OFFSET_STEPS = [0, 0.3, 0.6, -0.3];
-
-// Compute speech-weighted [startFrac, endFrac] for each word so karaoke highlight follows natural English rhythm
-function computeWordTimingWindows(tokens) {
-  if (!tokens || tokens.length === 0) return [];
-  const weights = tokens.map((tok) => {
-    const raw = String(tok.rawWord || '');
-    const alphaLen = raw.replace(/[^a-zA-Z0-9]/g, '').length;
-    const baseWeight = Math.max(2.2, alphaLen * 0.95);
-    const pauseBonus = /[,;:—–]$/.test(raw) ? 2.4 : /[.?!]$/.test(raw) ? 1.8 : 0;
-    return baseWeight + pauseBonus;
-  });
-  const totalWeight = weights.reduce((acc, w) => acc + w, 0) || 1;
-  let running = 0;
-  return weights.map((w) => {
-    const start = running / totalWeight;
-    running += w;
-    const end = running / totalWeight;
-    return { start, end };
-  });
-}
+import {
+  computeWordTimingWindows,
+  getEffectiveSentenceWindow,
+  findActiveWordIndex,
+} from '../utils/subtitleTiming.js';
 
 function ShadowingSpotlightCard({
   activeSentence,
   nextSentence,
-  subtitleFrameListenerRef,
+  playbackListenersRef,
   playbackClockRef,
   onWordClick,
   onSpeakSentence,
@@ -76,20 +60,15 @@ function ShadowingSpotlightCard({
   }, [activeSentence, accent, vocabulary]);
 
   const wordWindows = useMemo(() => computeWordTimingWindows(tokens), [tokens]);
+  const { segStart, segDuration } = useMemo(
+    () => getEffectiveSentenceWindow(activeSentence, nextSentence),
+    [activeSentence, nextSentence]
+  );
 
-  // Compute exact active sentence window (clamped cleanly before nextSentence.start_time if overlapping)
-  const segStart = Number(activeSentence?.start_time || 0);
-  const rawSegEnd = Number(activeSentence?.end_time || segStart + 3);
-  const nextStart = nextSentence ? Number(nextSentence.start_time || 0) : null;
-  const effectiveSegEnd =
-    nextStart !== null && nextStart > segStart + 0.35
-      ? Math.min(rawSegEnd, nextStart)
-      : rawSegEnd;
-  const segDuration = Math.max(0.45, effectiveSegEnd - segStart);
-
-  // Register 60fps direct-DOM karaoke animator (ZERO React re-renders per frame!)
+  // Subscribe to shared 60fps playback bus (ZERO React re-renders per frame!)
   useEffect(() => {
-    if (!subtitleFrameListenerRef) return undefined;
+    const listeners = playbackListenersRef?.current;
+    if (!listeners) return undefined;
 
     wordNodeRefs.current.length = tokens.length;
     lastActiveWordIdxRef.current = -2;
@@ -117,15 +96,7 @@ function ShadowingSpotlightCard({
       }
 
       lastPlayingStateRef.current = true;
-
-      // Find which word is currently spoken at this playback progress
-      let activeIdx = wordWindows.length - 1;
-      for (let i = 0; i < wordWindows.length; i++) {
-        if (progress < wordWindows[i].end) {
-          activeIdx = i;
-          break;
-        }
-      }
+      const activeIdx = findActiveWordIndex(wordWindows, progress);
 
       if (activeIdx !== lastActiveWordIdxRef.current) {
         lastActiveWordIdxRef.current = activeIdx;
@@ -143,7 +114,7 @@ function ShadowingSpotlightCard({
       }
     };
 
-    subtitleFrameListenerRef.current = applyFrame;
+    listeners.add(applyFrame);
 
     // Paint initial frame immediately when switching sentences while playing
     if (playbackClockRef?.current) {
@@ -151,9 +122,7 @@ function ShadowingSpotlightCard({
     }
 
     return () => {
-      if (subtitleFrameListenerRef.current === applyFrame) {
-        subtitleFrameListenerRef.current = null;
-      }
+      listeners.delete(applyFrame);
     };
   }, [
     activeSentence?.sentence_index,
@@ -161,7 +130,7 @@ function ShadowingSpotlightCard({
     segDuration,
     tokens.length,
     wordWindows,
-    subtitleFrameListenerRef,
+    playbackListenersRef,
     playbackClockRef,
   ]);
 
@@ -177,19 +146,24 @@ function ShadowingSpotlightCard({
     });
   };
 
-  const cycleSyncOffset = () => {
-    const curIdx = SYNC_OFFSET_STEPS.indexOf(Number(syncOffsetSec || 0));
-    const nextOffset = SYNC_OFFSET_STEPS[(curIdx + 1) % SYNC_OFFSET_STEPS.length];
+  const nudgeSyncOffset = (delta) => {
+    const rawNext = Number(syncOffsetSec || 0) + delta;
+    const clamped = Math.max(-2, Math.min(2, Math.round(rawNext * 10) / 10));
     dispatch({
       type: 'SHADOWING_UPDATE',
-      payload: { syncOffsetSec: nextOffset },
+      payload: { syncOffsetSec: clamped },
     });
   };
 
+  const resetSyncOffset = () => {
+    if (Number(syncOffsetSec || 0) !== 0) {
+      dispatch({ type: 'SHADOWING_UPDATE', payload: { syncOffsetSec: 0 } });
+    }
+  };
+
+  const offsetVal = Number(syncOffsetSec || 0);
   const syncOffsetLabel =
-    Number(syncOffsetSec || 0) === 0
-      ? 'Auto sync'
-      : `Sync ${syncOffsetSec > 0 ? `+${syncOffsetSec}s` : `${syncOffsetSec}s`}`;
+    offsetVal === 0 ? 'Sync' : `${offsetVal > 0 ? `+${offsetVal.toFixed(1)}` : offsetVal.toFixed(1)}s`;
 
   return (
     <div
@@ -270,19 +244,41 @@ function ShadowingSpotlightCard({
             <span className="hidden xs:inline">{accent}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={cycleSyncOffset}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-              Number(syncOffsetSec || 0) !== 0
+          <div
+            className={`inline-flex items-center rounded-xl border text-xs font-semibold overflow-hidden transition-all ${
+              offsetVal !== 0
                 ? 'bg-blue-50 border-blue-200 text-[#2563EB]'
-                : 'bg-white border-slate-200/90 text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+                : 'bg-white border-slate-200/90 text-slate-500'
             }`}
-            title="Fine-tune subtitle timing earlier (+) or later (-) to match video speech"
+            title="Adjust subtitle timing earlier (+) or later (-) by 0.2s"
           >
-            <Zap className="w-3.5 h-3.5" />
-            <span>{syncOffsetLabel}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => nudgeSyncOffset(-0.2)}
+              className="px-1.5 py-1.5 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+              title="Delay subtitle by 0.2s (if subtitle appears too early)"
+              aria-label="Delay subtitle by 0.2 seconds"
+            >
+              <Minus className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              onClick={resetSyncOffset}
+              className="px-1.5 py-1.5 text-[11px] font-bold tabular-nums hover:text-[#2563EB] transition-colors cursor-pointer"
+              title="Click to reset subtitle sync to Auto (0.0s)"
+            >
+              {syncOffsetLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => nudgeSyncOffset(0.2)}
+              className="px-1.5 py-1.5 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+              title="Advance subtitle by 0.2s (if subtitle appears too late)"
+              aria-label="Advance subtitle by 0.2 seconds"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
+          </div>
 
           <button
             type="button"

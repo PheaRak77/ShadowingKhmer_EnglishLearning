@@ -670,6 +670,41 @@ html.dark .subtitle-word-group[data-play-state='active'] .subtitle-ipa {
   color: #93c5fd !important;
 }
 
+/* 60fps Live Word Highlight & Progress Bar inside Active Transcript Row */
+.transcript-progress-fill {
+  will-change: transform, opacity;
+  transition: opacity 140ms ease-out;
+}
+
+.transcript-word {
+  transition: color 100ms ease-out, background-color 100ms ease-out, opacity 120ms ease-out;
+}
+
+.transcript-word[data-play-state='upcoming'] {
+  opacity: 0.55;
+}
+
+.transcript-word[data-play-state='spoken'] {
+  opacity: 1;
+}
+
+.transcript-word[data-play-state='active'] {
+  opacity: 1;
+  background-color: rgba(37, 99, 235, 0.16) !important;
+  color: #1d4ed8 !important;
+  font-weight: 700;
+}
+
+html.dark .transcript-word[data-play-state='upcoming'] {
+  opacity: 0.5;
+}
+
+html.dark .transcript-word[data-play-state='active'] {
+  background-color: rgba(59, 130, 246, 0.3) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 -1.5px 0 0 #60a5fa;
+}
+
 /* Respect reduced motion accessibility preferences across all devices */
 @media (prefers-reduced-motion: reduce) {
   html.theme-fade body,
