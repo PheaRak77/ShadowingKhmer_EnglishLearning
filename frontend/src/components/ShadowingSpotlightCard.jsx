@@ -318,67 +318,75 @@ function ShadowingSpotlightCard({
       </div>
 
       {/* Hero Active Sentence + Live Word-by-Word Karaoke Animation + IPA + Khmer */}
-      <div
-        key={activeSentence.sentence_index}
-        className="animate-subtitle-reveal px-4 sm:px-8 pt-6 pb-5 text-center space-y-3"
-      >
-        {/* English Sentence with 60fps Karaoke Follow, Word Stress, Intonation Arrows, and Click-to-Save Words */}
-        <div className="flex flex-wrap items-baseline justify-center gap-x-1.5 sm:gap-x-2 gap-y-2 leading-snug">
-          {tokens.map((tok, idx) => (
-            <span
-              key={idx}
-              ref={(el) => {
-                wordNodeRefs.current[idx] = el;
-              }}
-              className="subtitle-word-group inline-flex flex-col items-center group"
-            >
-              <span className="inline-flex items-baseline">
-                <button
-                  type="button"
-                  onClick={(e) => onWordClick(e, tok.rawWord, activeSentence)}
-                  className={`subtitle-word text-xl sm:text-2xl lg:text-[26px] tracking-tight rounded-lg px-1.5 py-0.5 hover:bg-blue-50 hover:text-[#2563EB] cursor-pointer ${
-                    showIntonation
-                      ? tok.isStressed
-                        ? 'font-bold text-slate-950'
-                        : 'font-normal text-slate-700'
-                      : 'font-semibold text-slate-900'
-                  }`}
-                  title="Click to pronounce or save word"
-                >
-                  {tok.rawWord}
-                </button>
-                {showIntonation && tok.hasMidRise && (
-                  <span className="text-sm sm:text-base font-bold text-[#2563EB] -ml-0.5 select-none">
-                    ↗
-                  </span>
-                )}
-                {showIntonation && tok.isLast && endingArrow && (
-                  <span className="text-sm sm:text-base font-bold text-[#2563EB] ml-0.5 select-none">
-                    {endingArrow}
+      <div className="px-4 sm:px-8 pt-6 pb-5 text-center space-y-3">
+        {/* Smoothly cross-glide ONLY the active sentence & Khmer (keeps card frame & controls 100% steady!) */}
+        <div key={activeSentence.sentence_index} className="animate-subtitle-reveal space-y-3">
+          {/* English Sentence with 60fps Liquid Karaoke Follow, Word Stress, Intonation Arrows, and Click-to-Save Words */}
+          <div className="flex flex-wrap items-baseline justify-center gap-x-1 sm:gap-x-1.5 gap-y-2 leading-snug">
+            {tokens.map((tok, idx) => (
+              <span
+                key={idx}
+                ref={(el) => {
+                  wordNodeRefs.current[idx] = el;
+                }}
+                className="subtitle-word-group inline-flex flex-col items-center group"
+              >
+                <span className="inline-flex items-baseline">
+                  <button
+                    type="button"
+                    onClick={(e) => onWordClick(e, tok.rawWord, activeSentence)}
+                    className={`subtitle-word text-lg sm:text-2xl lg:text-[26px] tracking-tight rounded-lg px-1.5 py-0.5 hover:bg-blue-50 hover:text-[#2563EB] cursor-pointer ${
+                      showIntonation
+                        ? tok.isStressed
+                          ? 'font-bold text-slate-950'
+                          : 'font-normal text-slate-700'
+                        : 'font-semibold text-slate-900'
+                    }`}
+                    title="Click to pronounce or save word"
+                  >
+                    {tok.rawWord}
+                  </button>
+                  {showIntonation && tok.hasMidRise && (
+                    <span className="text-sm sm:text-base font-bold text-[#2563EB] -ml-0.5 select-none">
+                      ↗
+                    </span>
+                  )}
+                  {showIntonation && tok.isLast && endingArrow && (
+                    <span className="text-sm sm:text-base font-bold text-[#2563EB] ml-0.5 select-none">
+                      {endingArrow}
+                    </span>
+                  )}
+                </span>
+
+                {/* Word-aligned IPA underneath */}
+                {showIPA && tok.ipa && (
+                  <span className="subtitle-ipa text-[11px] sm:text-xs font-mono text-slate-400 tracking-normal mt-0.5 select-all">
+                    {tok.ipa}
                   </span>
                 )}
               </span>
+            ))}
+          </div>
 
-              {/* Word-aligned IPA underneath */}
-              {showIPA && tok.ipa && (
-                <span className="subtitle-ipa text-[11px] sm:text-xs font-mono text-slate-400 tracking-normal mt-0.5 select-all">
-                  {tok.ipa}
-                </span>
-              )}
-            </span>
-          ))}
+          {/* Khmer Translation Pill */}
+          {showSpotlightKhmer && activeSentence.khmer_text && (
+            <div className="pt-0.5 flex justify-center">
+              <div className="khmer-pill inline-block max-w-xl px-4 py-2 rounded-2xl bg-amber-50/75 border border-amber-200/70 text-slate-800 text-xs sm:text-sm font-medium khmer-text leading-relaxed">
+                {activeSentence.khmer_text}
+              </div>
+            </div>
+          )}
+
+          {/* Subtle Next-Sentence Preview (lets eyes flow continuously into the next line while shadowing) */}
+          {nextSentence?.english_text && (
+            <p className="text-[11px] sm:text-xs text-slate-400 truncate max-w-md mx-auto pt-0.5">
+              <span className="font-semibold opacity-70 mr-1">Next:</span>
+              <span>{nextSentence.english_text}</span>
+            </p>
+          )}
         </div>
 
-        {/* Khmer Translation Pill */}
-        {showSpotlightKhmer && activeSentence.khmer_text && (
-          <div className="pt-1 flex justify-center">
-            <div className="khmer-pill inline-block max-w-xl px-4 py-2 rounded-2xl bg-amber-50/75 border border-amber-200/70 text-slate-800 text-xs sm:text-sm font-medium khmer-text leading-relaxed">
-              {activeSentence.khmer_text}
-            </div>
-          </div>
-        )}
-
-        {/* "Play the video while I speak" Toggle Row (matches Image 1) */}
+        {/* "Play the video while I speak" Toggle Row (100% Rock-Steady — Never Remounts!) */}
         <div className="pt-3 flex items-center justify-center gap-2.5">
           <Volume2 className="w-4 h-4 text-slate-400" />
           <span className="text-xs sm:text-[13px] font-medium text-slate-500">

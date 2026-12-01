@@ -96,14 +96,17 @@ const TranscriptRow = memo(function TranscriptRow({
           lastActiveWordIdxRef.current = -2;
           for (let i = 0; i < wordNodeRefs.current.length; i++) {
             const node = wordNodeRefs.current[i];
-            if (node) node.removeAttribute('data-play-state');
+            if (node) {
+              node.removeAttribute('data-play-state');
+              node.style.removeProperty('--word-fill');
+            }
           }
         }
         return;
       }
 
       lastPlayingStateRef.current = true;
-      const { activeIdx } = findActiveWordState(wordWindows, speechProgress);
+      const { activeIdx, wordProgress } = findActiveWordState(wordWindows, speechProgress);
 
       if (activeIdx !== lastActiveWordIdxRef.current) {
         lastActiveWordIdxRef.current = activeIdx;
@@ -112,12 +115,19 @@ const TranscriptRow = memo(function TranscriptRow({
           if (!node) continue;
           if (i < activeIdx) {
             node.setAttribute('data-play-state', 'spoken');
+            node.style.removeProperty('--word-fill');
           } else if (i === activeIdx) {
             node.setAttribute('data-play-state', 'active');
           } else {
             node.setAttribute('data-play-state', 'upcoming');
+            node.style.removeProperty('--word-fill');
           }
         }
+      }
+
+      const activeNode = wordNodeRefs.current[activeIdx];
+      if (activeNode) {
+        activeNode.style.setProperty('--word-fill', `${Math.round(wordProgress * 100)}%`);
       }
     };
 
@@ -130,7 +140,10 @@ const TranscriptRow = memo(function TranscriptRow({
       listeners.delete(applyFrame);
       for (let i = 0; i < wordNodeRefs.current.length; i++) {
         const node = wordNodeRefs.current[i];
-        if (node) node.removeAttribute('data-play-state');
+        if (node) {
+          node.removeAttribute('data-play-state');
+          node.style.removeProperty('--word-fill');
+        }
       }
     };
   }, [
@@ -144,16 +157,16 @@ const TranscriptRow = memo(function TranscriptRow({
     playbackClockRef,
   ]);
 
-  return (
-    <div
-      ref={isActive ? activeSentenceRef : null}
-      onClick={() => handlersRef.current.onSelectSentence(sentence)}
-      className={`row-perf relative group px-4 py-3.5 transition-colors duration-100 cursor-pointer flex items-start gap-3 active:bg-blue-100/50 ${
-        isActive
-          ? 'bg-blue-50/75 border-l-[3px] border-l-[#2563EB]'
-          : 'border-l-[3px] border-l-transparent hover:bg-slate-50/90'
-      }`}
-    >
+    return (
+      <div
+        ref={isActive ? activeSentenceRef : null}
+        onClick={() => handlersRef.current.onSelectSentence(sentence)}
+        className={`row-perf relative group px-4 py-3.5 transition-[background-color,border-color,opacity] duration-200 ease-out cursor-pointer flex items-start gap-3 active:bg-blue-100/50 ${
+          isActive
+            ? 'bg-blue-50/75 border-l-[3px] border-l-[#2563EB]'
+            : 'border-l-[3px] border-l-transparent hover:bg-slate-50/90'
+        }`}
+      >
       {/* Circular Number / Live Equalizer / Emerald Check Badge */}
       <button
         type="button"
@@ -514,11 +527,11 @@ function ShadowingRightPanel({
             </div>
           )}
 
-          {/* Clean Airy Sentence Rows List (Memoized 60fps Live Follow) */}
+          {/* Clean Airy Sentence Rows List (Memoized 60fps Live Follow + Custom Eased Auto-Glide) */}
           <div
             onWheel={handleManualUserScroll}
             onTouchStart={handleManualUserScroll}
-            className="divide-y divide-slate-100 max-h-[540px] lg:max-h-[610px] overflow-y-auto smooth-scroll border-t border-slate-100"
+            className="divide-y divide-slate-100 max-h-[540px] lg:max-h-[610px] overflow-y-auto transcript-scroll border-t border-slate-100"
           >
             {filteredSentences.map((s) => (
               <TranscriptRow

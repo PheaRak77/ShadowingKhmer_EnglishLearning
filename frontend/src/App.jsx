@@ -217,6 +217,7 @@ export default function App() {
   });
   const playbackListenersRef = useRef(new Set());
   const transcriptUserScrollUntilRef = useRef(0);
+  const transcriptScrollAnimRef = useRef(null);
 
   const {
     auth,
@@ -509,9 +510,7 @@ export default function App() {
     fetchInitialData();
   }, [auth.token]);
 
-  // Smoothly auto-scroll ONLY inside the transcript list container (never yanking the whole page)
-  // Smoothly keep the active transcript row comfortably in upper-middle view (34% down) so upcoming lines stay visible
-  // Automatically pauses auto-scroll briefly when the user scrolls manually so it never fights user control
+  // 60fps Cubic-Out Smooth Transcript Glide (ShadowingEnglish / Apple Music feel — zero stutter, seamless retargeting)
   useEffect(() => {
     const el = activeSentenceRef.current;
     if (practiceMode !== 'lesson' || !el) return;
@@ -522,17 +521,52 @@ export default function App() {
     const elTop = el.offsetTop - container.offsetTop;
     const viewTop = container.scrollTop;
     const viewHeight = container.clientHeight;
-    const idealTop = Math.max(0, elTop - viewHeight * 0.34);
+    const maxScroll = Math.max(0, container.scrollHeight - viewHeight);
+    const idealTop = Math.min(maxScroll, Math.max(0, elTop - viewHeight * 0.32));
 
-    // Only scroll if the active row moved meaningfully away from the comfortable reading zone
-    const distanceFromIdeal = Math.abs(viewTop - idealTop);
-    const outOfSweetSpot = elTop < viewTop + 36 || elTop + el.clientHeight > viewTop + viewHeight - 56;
-    if (outOfSweetSpot || distanceFromIdeal > 42) {
-      container.scrollTo({
-        top: idealTop,
-        behavior: 'smooth',
-      });
+    const distance = idealTop - viewTop;
+    if (Math.abs(distance) < 10) return;
+
+    if (transcriptScrollAnimRef.current) {
+      window.cancelAnimationFrame(transcriptScrollAnimRef.current);
+      transcriptScrollAnimRef.current = null;
     }
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      container.scrollTop = idealTop;
+      return;
+    }
+
+    const startTop = viewTop;
+    const startTime = performance.now();
+    const durationMs = Math.min(420, Math.max(240, Math.abs(distance) * 0.85));
+
+    const step = (now) => {
+      if (Date.now() < transcriptUserScrollUntilRef.current) {
+        transcriptScrollAnimRef.current = null;
+        return;
+      }
+      const t = Math.min(1, (now - startTime) / durationMs);
+      // Silky cubic-out easing curve
+      const eased = 1 - Math.pow(1 - t, 3);
+      container.scrollTop = startTop + distance * eased;
+      if (t < 1) {
+        transcriptScrollAnimRef.current = window.requestAnimationFrame(step);
+      } else {
+        transcriptScrollAnimRef.current = null;
+      }
+    };
+
+    transcriptScrollAnimRef.current = window.requestAnimationFrame(step);
+
+    return () => {
+      if (transcriptScrollAnimRef.current) {
+        window.cancelAnimationFrame(transcriptScrollAnimRef.current);
+        transcriptScrollAnimRef.current = null;
+      }
+    };
   }, [activeSentenceIndex, practiceMode]);
 
   // Animate loading percentage smoothly while extracting & translating a YouTube lesson
