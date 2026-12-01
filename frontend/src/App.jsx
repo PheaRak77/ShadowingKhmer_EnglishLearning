@@ -1612,7 +1612,7 @@ export default function App() {
   }, [completedCount, currentLesson?.id, sentences.length, auth.token, dispatch]);
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-slate-900 flex flex-col">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#FAF9F6] text-slate-900 flex flex-col">
       {/* =========================================================
           INITIAL APP ENTRY SPLASH (SHADOWINGKHMER FROSTED CARD)
       ========================================================= */}
@@ -2123,12 +2123,28 @@ export default function App() {
             )}
           </div>
 
-          {/* Mobile Compact Actions + Theme Toggle + Hamburger Menu (< md) */}
+          {/* Mobile Ultra-Clean Compact Actions (< md: Guaranteed Zero Overflow on 320px–430px Phones!) */}
           <div className="flex md:hidden items-center gap-1.5 shrink-0">
+            {!isGuest && (
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' })}
+                className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-full border text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
+                  activeScreen === 'progress'
+                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                    : 'bg-blue-50 text-[#2563EB] border-blue-200'
+                }`}
+                title="My Progress & English Level"
+              >
+                <Trophy className="w-3 h-3 shrink-0" />
+                <span>Lv.{studentProgress.levelObj.level}</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleToggleTheme}
-              className="relative w-9 h-9 rounded-xl border border-slate-200 bg-white active:scale-90 text-slate-700 flex items-center justify-center transition-transform duration-150 cursor-pointer overflow-hidden shrink-0"
+              className="relative w-8 h-8 rounded-full border border-slate-200 bg-white active:scale-90 text-slate-700 flex items-center justify-center transition-transform duration-150 cursor-pointer overflow-hidden shrink-0"
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
@@ -2150,73 +2166,27 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() =>
-                isGuest
-                  ? dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'login' })
-                  : dispatch({ type: 'TOGGLE_LESSONS_DRAWER' })
-              }
-              className="sm:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold cursor-pointer"
-              title="My Saved Lessons"
-            >
-              <FolderOpen className="w-3.5 h-3.5 text-[#2563EB]" />
-              <span>{activeLessonsList.length}</span>
-            </button>
-
-            {!isGuest && (
-              <button
-                type="button"
-                onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' })}
-                className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
-                  activeScreen === 'progress'
-                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                    : 'bg-blue-50 text-[#2563EB] border-blue-200'
-                }`}
-                title="My Progress & English Level"
-              >
-                <Trophy className="w-3.5 h-3.5" />
-                <span>Lv.{studentProgress.levelObj.level}</span>
-              </button>
-            )}
-
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() =>
-                  dispatch({
-                    type: 'SET_ACTIVE_SCREEN',
-                    payload: activeScreen === 'admin' ? 'library' : 'admin',
-                  })
-                }
-                className={`p-2 rounded-xl border text-xs font-semibold cursor-pointer ${
-                  activeScreen === 'admin'
-                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                    : 'bg-blue-50 text-[#2563EB] border-blue-200'
-                }`}
-                title="Admin Dashboard"
-              >
-                <LayoutDashboard className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              type="button"
               onClick={() => dispatch({ type: 'TOGGLE_MOBILE_MENU' })}
-              className="p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="w-8 h-8 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center justify-center cursor-pointer shrink-0"
               aria-label="Toggle mobile menu"
             >
-              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Dropdown Drawer (< md) */}
+        {/* Mobile Dropdown Drawer (< md — Spacious, Touch-Friendly & Organized) */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-3.5 shadow-lg">
+          <div className="md:hidden border-t border-slate-200/80 bg-white px-4 py-4 space-y-3.5 shadow-xl animate-fade-in">
             {/* Mobile Page & Practice Navigation Grid */}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' })}
-                className={`py-2 px-3 rounded-xl text-xs font-bold text-left transition-colors cursor-pointer ${
+                onClick={() => {
+                  dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                  dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' });
+                }}
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold text-left transition-colors cursor-pointer ${
                   activeScreen === 'library'
                     ? 'bg-[#2563EB] text-white shadow-sm'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -2239,7 +2209,7 @@ export default function App() {
                       dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                       handleSelectPracticeMode(navItem.id);
                     }}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-[#2563EB] text-white shadow-sm'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -2252,14 +2222,37 @@ export default function App() {
               })}
               <button
                 type="button"
-                onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'grammarCourse' })}
-                className={`py-2 px-3 rounded-xl text-xs font-bold text-left transition-colors cursor-pointer ${
+                onClick={() => {
+                  dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                  dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'grammarCourse' });
+                }}
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold text-left transition-colors cursor-pointer ${
                   activeScreen === 'grammarCourse'
                     ? 'bg-[#2563EB] text-white shadow-sm'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 Grammar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                  if (isGuest) {
+                    dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'login' });
+                  } else {
+                    dispatch({ type: 'TOGGLE_LESSONS_DRAWER', payload: true });
+                  }
+                }}
+                className="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-between bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <FolderOpen className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span>Saved Videos</span>
+                </span>
+                <span className="text-[10px] font-extrabold text-[#2563EB]">
+                  {activeLessonsList.length}
+                </span>
               </button>
               {!isGuest && (
                 <button
@@ -2268,7 +2261,7 @@ export default function App() {
                     dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                     dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' });
                   }}
-                  className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
+                  className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
                     activeScreen === 'progress'
                       ? 'bg-[#2563EB] text-white shadow-sm'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -2283,14 +2276,18 @@ export default function App() {
               {isAdmin && (
                 <button
                   type="button"
-                  onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' })}
-                  className={`py-2 px-3 rounded-xl text-xs font-bold text-left transition-colors cursor-pointer ${
+                  onClick={() => {
+                    dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                    dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' });
+                  }}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                     activeScreen === 'admin'
                       ? 'bg-[#2563EB] text-white shadow-sm'
                       : 'bg-blue-50 text-[#2563EB] border border-blue-200'
                   }`}
                 >
-                  Admin Dashboard
+                  <LayoutDashboard className="w-3.5 h-3.5" />
+                  <span>Admin</span>
                 </button>
               )}
             </div>

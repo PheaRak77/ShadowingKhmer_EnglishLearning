@@ -3,10 +3,10 @@ import React, { memo } from 'react';
 function BrandLogo({ size = 'md' }) {
   const isSmall = size === 'sm';
   return (
-    <span className="inline-flex items-center gap-2.5 select-none whitespace-nowrap shrink-0">
+    <span className="inline-flex items-center gap-2 sm:gap-2.5 select-none whitespace-nowrap shrink-0">
       <span
         className={`${
-          isSmall ? 'w-7 h-7 rounded-lg' : 'w-8 h-8 rounded-[10px]'
+          isSmall ? 'w-7 h-7 rounded-lg' : 'w-7 h-7 sm:w-8 sm:h-8 rounded-[9px] sm:rounded-[10px]'
         } relative inline-flex items-center justify-center shrink-0 shadow-sm ring-1 ring-black/5 dark:ring-white/15`}
         style={{
           background: 'linear-gradient(135deg, #E58C6E 0%, #D97757 52%, #C15D3B 100%)',
@@ -15,7 +15,7 @@ function BrandLogo({ size = 'md' }) {
         <svg
           viewBox="0 0 24 24"
           fill="none"
-          className={isSmall ? 'w-4 h-4' : 'w-[18px] h-[18px]'}
+          className={isSmall ? 'w-4 h-4' : 'w-4 h-4 sm:w-[18px] sm:h-[18px]'}
           aria-hidden="true"
         >
           {/* Sleek headphones arc + 3 crisp center voice-wave bars */}
@@ -34,7 +34,7 @@ function BrandLogo({ size = 'md' }) {
       </span>
       <span
         className={`${
-          isSmall ? 'text-sm' : 'text-[15px] sm:text-base'
+          isSmall ? 'text-sm' : 'text-[14px] sm:text-[15.5px]'
         } font-bold tracking-[-0.025em] leading-none text-slate-900`}
       >
         Shadowing<span className="text-[#2563EB] font-extrabold">Khmer</span>
@@ -44,3 +44,4 @@ function BrandLogo({ size = 'md' }) {
 }
 
 export default memo(BrandLogo);
+

@@ -176,7 +176,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
             <button
               type="button"
               onClick={() =>
@@ -185,7 +185,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                   payload: { showYoutubeCreator: true },
                 })
               }
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-800 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-800 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap"
             >
               <Youtube className="w-4 h-4 text-rose-500 shrink-0" />
               <span>Paste YouTube Link</span>
@@ -195,9 +195,9 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
               <button
                 type="button"
                 onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' })}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
-                <PlusCircle className="w-4 h-4" />
+                <PlusCircle className="w-4 h-4 shrink-0" />
                 <span>Add in Admin</span>
               </button>
             )}
@@ -206,43 +206,43 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
 
         {/* Switcher Tabs + Level Filter + Search */}
         <div className="pt-3 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full min-w-0 lg:w-auto">
             {/* Full-width 2-col switcher on phones, inline pill on sm+ */}
             <div className="grid grid-cols-2 sm:inline-flex items-center bg-slate-100 p-1 rounded-xl w-full sm:w-auto gap-1">
               <button
                 type="button"
                 onClick={() => dispatch({ type: 'LIBRARY_SET_TAB', payload: 'all' })}
-                className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer truncate ${
                   activeTab === 'all'
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <ListVideo className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
-                <span>All Lessons ({lessons.length})</span>
+                <span className="truncate">All Lessons ({lessons.length})</span>
               </button>
               <button
                 type="button"
                 onClick={() => dispatch({ type: 'LIBRARY_SET_TAB', payload: 'history' })}
-                className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer truncate ${
                   activeTab === 'history'
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <History className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>Study History ({history.length})</span>
+                <span className="truncate">History ({history.length})</span>
               </button>
             </div>
 
-            {/* CEFR Level Filter Pills (Scrollable cleanly on small devices) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+            {/* CEFR Level Filter Pills (Silky touch-scroll on small phones, zero page overflow) */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto pb-0.5 sm:pb-0">
               {LEVELS.map((lvl) => (
                 <button
                   key={lvl}
                   type="button"
                   onClick={() => dispatch({ type: 'LIBRARY_SET_LEVEL', payload: lvl })}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
                     selectedLevel === lvl
                       ? 'bg-slate-900 text-white shadow-sm'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'

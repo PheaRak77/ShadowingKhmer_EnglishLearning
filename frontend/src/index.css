@@ -19,6 +19,8 @@
 html {
   -webkit-tap-highlight-color: transparent;
   color-scheme: light;
+  overflow-x: clip;
+  width: 100%;
 }
 
 html.dark {
@@ -40,7 +42,8 @@ body {
   background-color: var(--claude-bg);
   color: var(--claude-ink);
   font-family: 'Poppins', 'Noto Sans Khmer', system-ui, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
+  width: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeSpeed;
