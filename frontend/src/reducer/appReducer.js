@@ -1152,6 +1152,26 @@ export function appReducer(state, action) {
         },
       };
 
+    case 'MERGE_LESSON_VOCABULARY': {
+      const { lessonId, vocabulary } = action.payload || {};
+      if (!lessonId || !Array.isArray(vocabulary)) return state;
+      const isCurrent = state.currentLesson?.id === lessonId;
+      const cached = state.lessonCache[lessonId];
+      return {
+        ...state,
+        ...(isCurrent ? { vocabulary } : {}),
+        lessonCache: cached
+          ? {
+              ...state.lessonCache,
+              [lessonId]: {
+                ...cached,
+                vocabulary,
+              },
+            }
+          : state.lessonCache,
+      };
+    }
+
     case 'SET_NOTIFICATION':
       return {
         ...state,

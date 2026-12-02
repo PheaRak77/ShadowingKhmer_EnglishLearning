@@ -340,8 +340,8 @@ export async function translateTextsToKhmerFast(englishTexts) {
 }
 
 // Fast fallback vocabulary & grammar generator from the video's actual transcript sentences
-export const TARGET_GEMINI_VOCAB_COUNT = 18; // 3x the original 6 words per video lesson
-export const TARGET_FALLBACK_VOCAB_COUNT = 24; // 3x the original 8 fallback words per video lesson
+export const TARGET_GEMINI_VOCAB_COUNT = 20; // Expanded from 6-10 words up to 20 words per video lesson
+export const TARGET_FALLBACK_VOCAB_COUNT = 24; // Fallback target up to 24 words per video lesson
 
 const VOCAB_STOP_WORDS = new Set([
   'the', 'and', 'that', 'this', 'with', 'from', 'your', 'have', 'more', 'will',
@@ -425,7 +425,7 @@ async function extractAdditionalVocabularyFromSentences(
     if (candidates.length >= maxCount) break;
   }
 
-  // Pass 2 (for shorter clips): useful 4-letter content words so short videos still reach 3x target
+  // Pass 2 (for shorter clips): useful 4-letter content words so short videos still reach 20-word target
   if (candidates.length < maxCount) {
     for (const s of sentences) {
       const text = String(s?.english_text || '');
@@ -436,6 +436,35 @@ async function extractAdditionalVocabularyFromSentences(
           clean.length >= 4 &&
           !VOCAB_STOP_WORDS.has(clean) &&
           !SHORT_VOCAB_STOP_WORDS.has(clean) &&
+          !seenWords.has(clean)
+        ) {
+          seenWords.add(clean);
+          candidates.push({ word: clean, example: text });
+          if (candidates.length >= maxCount) break;
+        }
+      }
+      if (candidates.length >= maxCount) break;
+    }
+  }
+
+  // Pass 3 (for very short stories): meaningful 3-letter content words (skip tiny function words)
+  if (candidates.length < maxCount) {
+    const tinyFunctionWords = new Set([
+      'the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'any', 'can', 'had',
+      'her', 'was', 'one', 'our', 'out', 'has', 'his', 'how', 'its', 'let', 'may',
+      'now', 'too', 'use', 'who', 'did', 'get', 'got', 'him', 'own', 'say', 'she',
+      'two', 'way', 'yes', 'yet', 'why', 'off', 'put', 'see', 'saw', 'few', 'per',
+    ]);
+    for (const s of sentences) {
+      const text = String(s?.english_text || '');
+      const words = text.split(/\s+/);
+      for (const raw of words) {
+        const clean = raw.replace(/[^a-zA-Z]/g, '').toLowerCase();
+        if (
+          clean.length >= 3 &&
+          !VOCAB_STOP_WORDS.has(clean) &&
+          !SHORT_VOCAB_STOP_WORDS.has(clean) &&
+          !tinyFunctionWords.has(clean) &&
           !seenWords.has(clean)
         ) {
           seenWords.add(clean);

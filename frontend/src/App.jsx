@@ -60,6 +60,10 @@ import {
   loadSavedSyncOffset,
 } from './utils/subtitleTiming.js';
 import { computeStudentProgressSummary } from './utils/studentLevel.js';
+import {
+  TARGET_LESSON_VOCAB_COUNT,
+  buildExpandedLessonVocabulary,
+} from './utils/lessonVocabEnricher.js';
 
 // Code-split heavy secondary views & YouTube player so first-page load is blazingly fast
 const YouTube = lazy(() => import('react-youtube'));
@@ -509,6 +513,41 @@ export default function App() {
 
     fetchInitialData();
   }, [auth.token]);
+
+  const vocabEnrichedLessonIdsRef = useRef(new Set());
+
+  // Automatically expand video lessons with fewer than 20 vocabulary words using the video's transcript
+  useEffect(() => {
+    const lessonId = currentLesson?.id;
+    if (!lessonId || !Array.isArray(sentences) || sentences.length === 0) return;
+    if (vocabulary.length >= TARGET_LESSON_VOCAB_COUNT) return;
+    if (vocabEnrichedLessonIdsRef.current.has(lessonId)) return;
+
+    let cancelled = false;
+    vocabEnrichedLessonIdsRef.current.add(lessonId);
+
+    buildExpandedLessonVocabulary(
+      lessonId,
+      sentences,
+      vocabulary,
+      shadowing.accent || 'US',
+      TARGET_LESSON_VOCAB_COUNT
+    )
+      .then((expanded) => {
+        if (cancelled) return;
+        if (Array.isArray(expanded) && expanded.length > vocabulary.length) {
+          dispatch({
+            type: 'MERGE_LESSON_VOCABULARY',
+            payload: { lessonId, vocabulary: expanded },
+          });
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentLesson?.id, sentences, vocabulary, shadowing.accent, dispatch]);
 
   // 60fps Cubic-Out Smooth Transcript Glide (ShadowingEnglish / Apple Music feel — zero stutter, seamless retargeting)
   useEffect(() => {
