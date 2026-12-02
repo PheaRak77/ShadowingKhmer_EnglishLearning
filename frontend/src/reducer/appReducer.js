@@ -83,6 +83,7 @@ export const initialState = {
     activeTab: 'all', // 'all' | 'history'
     selectedLevel: 'ALL',
     searchQuery: '',
+    currentPage: 1,
   },
   adminDashboard: {
     loading: false,
@@ -927,6 +928,7 @@ export function appReducer(state, action) {
         library: {
           ...state.library,
           activeTab: action.payload,
+          currentPage: 1,
         },
       };
 
@@ -936,6 +938,7 @@ export function appReducer(state, action) {
         library: {
           ...state.library,
           selectedLevel: action.payload,
+          currentPage: 1,
         },
       };
 
@@ -945,6 +948,16 @@ export function appReducer(state, action) {
         library: {
           ...state.library,
           searchQuery: action.payload,
+          currentPage: 1,
+        },
+      };
+
+    case 'LIBRARY_SET_PAGE':
+      return {
+        ...state,
+        library: {
+          ...state.library,
+          currentPage: Math.max(1, Number(action.payload) || 1),
         },
       };
 

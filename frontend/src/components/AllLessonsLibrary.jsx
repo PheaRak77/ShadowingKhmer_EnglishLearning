@@ -1,4 +1,4 @@
-import React, { memo, useEffect } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 import {
   Play,
   Flame,
@@ -13,6 +13,8 @@ import {
   Pencil,
   Trash2,
   Youtube,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useAppContext } from '../reducer/appReducer.js';
 
@@ -40,6 +42,24 @@ const LEVEL_BADGE_STYLES = {
 };
 
 const LEVELS = ['ALL', 'A1', 'A2', 'B1', 'B2', 'C1'];
+const VIDEOS_PER_PAGE = 12;
+
+function getVisiblePageItems(currentPage, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const items = [1];
+  const left = Math.max(2, currentPage - 1);
+  const right = Math.min(totalPages - 1, currentPage + 1);
+
+  if (left > 2) items.push('ellipsis-left');
+  for (let p = left; p <= right; p += 1) {
+    items.push(p);
+  }
+  if (right < totalPages - 1) items.push('ellipsis-right');
+  items.push(totalPages);
+  return items;
+}
 
 function formatRelativeTime(isoString) {
   if (!isoString) return 'Recently studied';
@@ -56,8 +76,9 @@ function formatRelativeTime(isoString) {
 function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
   const { state, dispatch } = useAppContext();
   const { auth, library, adminDashboard } = state;
-  const { loading, lessons, history, activeTab, selectedLevel, searchQuery } = library;
+  const { loading, lessons, history, activeTab, selectedLevel, searchQuery, currentPage } = library;
   const { editingLessonId, lessonEditForm } = adminDashboard;
+  const gridTopRef = useRef(null);
 
   const isGuest = !auth.user || !auth.token;
   const isAdmin = !isGuest && auth.user?.role === 'admin';
@@ -150,6 +171,26 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
       level.toLowerCase().includes(q);
     return matchesLevel && matchesQuery;
   });
+
+  // Pagination: strictly 12 videos per page
+  const totalItems = filteredCards.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / VIDEOS_PER_PAGE));
+  const safePage = Math.min(Math.max(1, currentPage || 1), totalPages);
+  const startIndex = (safePage - 1) * VIDEOS_PER_PAGE;
+  const endIndex = Math.min(startIndex + VIDEOS_PER_PAGE, totalItems);
+  const paginatedCards = filteredCards.slice(startIndex, endIndex);
+  const visiblePageItems = getVisiblePageItems(safePage, totalPages);
+
+  const handlePageChange = (targetPage) => {
+    const clamped = Math.min(Math.max(1, targetPage), totalPages);
+    if (clamped === safePage) return;
+    dispatch({ type: 'LIBRARY_SET_PAGE', payload: clamped });
+    if (gridTopRef.current) {
+      gridTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -277,10 +318,11 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
         </div>
       </div>
 
-      {/* Video Cards Grid (2-column compact mobile grid matching reference!) */}
+      {/* Video Cards Grid (2-column compact mobile grid · 12 videos per page) */}
+      <div ref={gridTopRef} className="scroll-mt-20 space-y-4 sm:space-y-5">
       {loading && sourceList.length === 0 ? (
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
-          {Array.from({ length: 8 }).map((_, idx) => (
+          {Array.from({ length: VIDEOS_PER_PAGE }).map((_, idx) => (
             <div
               key={idx}
               className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm animate-pulse"
@@ -329,8 +371,9 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
           )}
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
-          {filteredCards.map((lesson, cardIndex) => {
+          {paginatedCards.map((lesson, cardIndex) => {
             const level = (lesson.cefr_level || 'A2').toUpperCase();
             const levelClass = LEVEL_BADGE_STYLES[level] || LEVEL_BADGE_STYLES.A2;
             const tagsList = String(lesson.tags || 'Daily Conversation')
@@ -475,7 +518,78 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
             );
           })}
         </div>
+
+        {/* Clean Responsive Pagination Footer (12 videos per page) */}
+        <nav
+          aria-label="Video lessons pagination"
+          className="bg-white rounded-2xl border border-slate-200/90 px-3.5 py-3 sm:px-5 sm:py-3.5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3"
+        >
+          <div className="text-[11px] sm:text-xs font-medium text-slate-500 tabular-nums">
+            Showing{' '}
+            <span className="font-bold text-slate-800">
+              {startIndex + 1}–{endIndex}
+            </span>{' '}
+            of <span className="font-bold text-slate-800">{totalItems}</span>{' '}
+            {totalItems === 1 ? 'video' : 'videos'}
+            <span className="text-slate-400">
+              {' '}
+              · Page {safePage} of {totalPages}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-center gap-1 sm:gap-1.5 flex-wrap">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => handlePageChange(safePage - 1)}
+              className="inline-flex items-center justify-center gap-1 h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl border border-slate-200/90 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              aria-label="Previous page"
+            >
+              <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="hidden sm:inline">Prev</span>
+            </button>
+
+            {visiblePageItems.map((item) =>
+              typeof item === 'string' ? (
+                <span
+                  key={item}
+                  className="px-1.5 text-xs font-bold text-slate-400 select-none"
+                  aria-hidden="true"
+                >
+                  &hellip;
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => handlePageChange(item)}
+                  aria-current={item === safePage ? 'page' : undefined}
+                  className={`min-w-[32px] h-8 sm:min-w-[36px] sm:h-9 px-2 rounded-xl text-xs sm:text-[13px] font-bold tabular-nums transition-all cursor-pointer ${
+                    item === safePage
+                      ? 'bg-[#2563EB] text-white shadow-sm'
+                      : 'bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-700'
+                  }`}
+                >
+                  {item}
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => handlePageChange(safePage + 1)}
+              className="inline-flex items-center justify-center gap-1 h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl border border-slate-200/90 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              aria-label="Next page"
+            >
+              <span className="hidden sm:inline">Next</span>
+              <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            </button>
+          </div>
+        </nav>
+        </>
       )}
+      </div>
 
       {/* Custom Branded Edit Lesson Modal (Admin) */}
       {isAdmin && editingLessonId && (
