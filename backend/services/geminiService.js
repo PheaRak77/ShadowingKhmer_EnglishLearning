@@ -340,55 +340,131 @@ export async function translateTextsToKhmerFast(englishTexts) {
 }
 
 // Fast fallback vocabulary & grammar generator from the video's actual transcript sentences
-async function buildInstantVocabAndGrammar(sentences, videoTitle, videoId, existingKhmer = []) {
-  const stopWords = new Set([
-    'the', 'and', 'that', 'this', 'with', 'from', 'your', 'have', 'more', 'will',
-    'what', 'when', 'where', 'which', 'their', 'there', 'been', 'were', 'they',
-    'them', 'then', 'than', 'into', 'some', 'such', 'only', 'other', 'about',
-    'would', 'could', 'should', 'because', 'very', 'just', 'like', 'make', 'made',
-    'know', 'time', 'people', 'year', 'years', 'good', 'well', 'also', 'back',
-    'after', 'use', 'two', 'how', 'our', 'work', 'first', 'even', 'new', 'want',
-    'these', 'give', 'most', 'does', 'did', 'dont', 'cant', 'youre', 'its',
-  ]);
+export const TARGET_GEMINI_VOCAB_COUNT = 18; // 3x the original 6 words per video lesson
+export const TARGET_FALLBACK_VOCAB_COUNT = 24; // 3x the original 8 fallback words per video lesson
+
+const VOCAB_STOP_WORDS = new Set([
+  'the', 'and', 'that', 'this', 'with', 'from', 'your', 'have', 'more', 'will',
+  'what', 'when', 'where', 'which', 'their', 'there', 'been', 'were', 'they',
+  'them', 'then', 'than', 'into', 'some', 'such', 'only', 'other', 'about',
+  'would', 'could', 'should', 'because', 'very', 'just', 'like', 'make', 'made',
+  'know', 'time', 'people', 'year', 'years', 'good', 'well', 'also', 'back',
+  'after', 'use', 'two', 'how', 'our', 'work', 'first', 'even', 'new', 'want',
+  'these', 'give', 'most', 'does', 'did', 'dont', 'cant', 'youre', 'its',
+  'thats', 'theyre', 'were', 'wasnt', 'isnt', 'arent', 'didnt', 'wont', 'here',
+  'been', 'being', 'going', 'really', 'thing', 'things', 'something', 'anything',
+  'everything', 'nothing', 'someone', 'everyone', 'anyone', 'where', 'while',
+  'still', 'right', 'going', 'gonna', 'wanna', 'never', 'always', 'maybe',
+]);
+
+const SHORT_VOCAB_STOP_WORDS = new Set([
+  'this', 'that', 'with', 'from', 'they', 'them', 'then', 'than', 'have', 'been',
+  'were', 'will', 'what', 'when', 'into', 'some', 'only', 'very', 'just', 'like',
+  'make', 'made', 'know', 'time', 'good', 'well', 'also', 'back', 'work', 'even',
+  'want', 'give', 'most', 'does', 'here', 'much', 'many', 'such', 'over', 'down',
+  'more', 'same', 'each', 'both', 'take', 'took', 'come', 'came', 'look', 'said',
+  'says', 'tell', 'told', 'keep', 'kept', 'find', 'must', 'need', 'cant', 'dont',
+  'wont', 'isnt', 'fine', 'okay', 'yeah', 'sure', 'well', 'away', 'around',
+]);
+
+function inferPartOfSpeech(word) {
+  if (word.endsWith('ly')) return 'adverb';
+  if (word.endsWith('tion') || word.endsWith('ment') || word.endsWith('ness') || word.endsWith('ity')) {
+    return 'noun';
+  }
+  if (word.endsWith('ing') || word.endsWith('ed') || word.endsWith('ize') || word.endsWith('ise')) {
+    return 'verb';
+  }
+  if (word.endsWith('ful') || word.endsWith('ous') || word.endsWith('ive') || word.endsWith('able') || word.endsWith('ible')) {
+    return 'adjective';
+  }
+  return 'word';
+}
+
+function deduplicateVocabularyList(items, existingLowerSet = new Set()) {
+  const seen = new Set(existingLowerSet);
+  const cleaned = [];
+  for (const item of Array.isArray(items) ? items : []) {
+    const word = String(item?.word || '').trim();
+    const key = word.toLowerCase();
+    if (!word || word.length < 2 || seen.has(key)) continue;
+    seen.add(key);
+    cleaned.push({
+      word,
+      ipa: String(item?.ipa || `/${word.toLowerCase()}/`).trim(),
+      pos: String(item?.pos || item?.part_of_speech || inferPartOfSpeech(key)).trim(),
+      khmer: String(item?.khmer || item?.khmer_meaning || '').trim(),
+      example: String(item?.example || item?.example_sentence || '').trim(),
+    });
+  }
+  return cleaned;
+}
+
+async function extractAdditionalVocabularyFromSentences(
+  sentences,
+  maxCount = TARGET_FALLBACK_VOCAB_COUNT,
+  excludeLowerSet = new Set()
+) {
+  if (!Array.isArray(sentences) || sentences.length === 0 || maxCount <= 0) return [];
 
   const candidates = [];
-  const seenWords = new Set();
+  const seenWords = new Set(excludeLowerSet);
 
+  // Pass 1: rich content words (length >= 5)
   for (const s of sentences) {
-    const words = s.english_text.split(/\s+/);
+    const text = String(s?.english_text || '');
+    const words = text.split(/\s+/);
     for (const raw of words) {
       const clean = raw.replace(/[^a-zA-Z]/g, '').toLowerCase();
-      if (clean.length >= 5 && !stopWords.has(clean) && !seenWords.has(clean)) {
+      if (clean.length >= 5 && !VOCAB_STOP_WORDS.has(clean) && !seenWords.has(clean)) {
         seenWords.add(clean);
-        candidates.push({
-          word: clean,
-          example: s.english_text,
-        });
-        if (candidates.length >= 8) break;
+        candidates.push({ word: clean, example: text });
+        if (candidates.length >= maxCount) break;
       }
     }
-    if (candidates.length >= 8) break;
+    if (candidates.length >= maxCount) break;
   }
+
+  // Pass 2 (for shorter clips): useful 4-letter content words so short videos still reach 3x target
+  if (candidates.length < maxCount) {
+    for (const s of sentences) {
+      const text = String(s?.english_text || '');
+      const words = text.split(/\s+/);
+      for (const raw of words) {
+        const clean = raw.replace(/[^a-zA-Z]/g, '').toLowerCase();
+        if (
+          clean.length >= 4 &&
+          !VOCAB_STOP_WORDS.has(clean) &&
+          !SHORT_VOCAB_STOP_WORDS.has(clean) &&
+          !seenWords.has(clean)
+        ) {
+          seenWords.add(clean);
+          candidates.push({ word: clean, example: text });
+          if (candidates.length >= maxCount) break;
+        }
+      }
+      if (candidates.length >= maxCount) break;
+    }
+  }
+
+  if (candidates.length === 0) return [];
 
   const wordTranslations = await translateTextsToKhmerFast(candidates.map((c) => c.word));
 
-  const vocabulary = candidates.map((c, idx) => {
-    let pos = 'word';
-    if (c.word.endsWith('ly')) pos = 'adverb';
-    else if (c.word.endsWith('tion') || c.word.endsWith('ment') || c.word.endsWith('ness'))
-      pos = 'noun';
-    else if (c.word.endsWith('ing') || c.word.endsWith('ed')) pos = 'verb';
-    else if (c.word.endsWith('ful') || c.word.endsWith('ous') || c.word.endsWith('ive'))
-      pos = 'adjective';
+  return candidates.map((c, idx) => ({
+    word: c.word,
+    ipa: `/${c.word}/`,
+    pos: inferPartOfSpeech(c.word),
+    khmer: wordTranslations[idx] || 'ពាក្យគន្លឹះ',
+    example: c.example,
+  }));
+}
 
-    return {
-      word: c.word,
-      ipa: `/${c.word}/`,
-      pos,
-      khmer: wordTranslations[idx] || 'ពាក្យគន្លឹះ',
-      example: c.example,
-    };
-  });
+async function buildInstantVocabAndGrammar(sentences, videoTitle, videoId, existingKhmer = []) {
+  const vocabulary = await extractAdditionalVocabularyFromSentences(
+    sentences,
+    TARGET_FALLBACK_VOCAB_COUNT
+  );
 
   const idx1 = 0;
   const idx2 = Math.min(1, sentences.length - 1);
@@ -442,34 +518,35 @@ async function buildInstantVocabAndGrammar(sentences, videoTitle, videoId, exist
   };
 }
 
-// Try Gemini for vocabulary & grammar metadata
+// Try Gemini for vocabulary & grammar metadata (18 vocabulary words = 3x original 6)
 async function tryFastGeminiMetadata(sentences, videoTitle, videoId) {
   if (!ai) return null;
 
   const sampleText = sentences
-    .slice(0, 20)
+    .slice(0, 60)
     .map((s) => s.english_text)
-    .join(' ');
+    .join(' ')
+    .slice(0, 5000);
 
   const prompt = `You are a native Cambodian English-Khmer teacher in Phnom Penh.
 Based on this English video transcript (Title: "${
     videoTitle || videoId
   }"): "${sampleText}"
-Return strict JSON with 6 vocabulary words and 3 grammar rules. Use natural, everyday Cambodian Khmer (ងាយយល់ ដូចគ្រូខ្មែរពន្យល់សិស្សនៅកម្ពុជា):
+Return strict JSON with ${TARGET_GEMINI_VOCAB_COUNT} distinct, useful vocabulary words (spread across the whole video — nouns, verbs, adjectives, adverbs, and practical spoken expressions, NO duplicates) and 3 grammar rules. Use natural, everyday Cambodian Khmer (ងាយយល់ ដូចគ្រូខ្មែរពន្យល់សិស្សនៅកម្ពុជា):
 {
   "title": "${(videoTitle || '').replace(/"/g, "'") || 'English Video Lesson'}",
   "vocabulary": [
-    {"word": "word", "ipa": "/ipa/", "pos": "noun/verb", "khmer": "Natural everyday Cambodian Khmer definition", "example": "Example sentence"}
+    {"word": "word", "ipa": "/ipa/", "pos": "noun/verb/adj/adv/phrase", "khmer": "Natural everyday Cambodian Khmer definition", "example": "Example sentence from the video"}
   ],
   "grammar": [
     {"stage": "Stage 1: The basics", "title": "Rule title", "explanation_en": "English rule", "explanation_km": "Natural Cambodian Khmer explanation like a real teacher in Cambodia", "example_en": "English example", "example_km": "Natural Cambodian Khmer translation"}
   ]
 }`;
 
-  const deadline = Date.now() + 8000;
+  const deadline = Date.now() + 14000;
   for (const modelName of VOCAB_GRAMMAR_GEMINI_MODELS) {
     const remainingMs = deadline - Date.now();
-    if (remainingMs <= 500) break;
+    if (remainingMs <= 800) break;
     try {
       const response = await Promise.race([
         ai.models.generateContent({
@@ -478,7 +555,7 @@ Return strict JSON with 6 vocabulary words and 3 grammar rules. Use natural, eve
           config: buildGeminiConfig(modelName),
         }),
         new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Gemini metadata timeout')), Math.min(7000, remainingMs))
+          setTimeout(() => reject(new Error('Gemini metadata timeout')), Math.min(12000, remainingMs))
         ),
       ]);
       const rawText = typeof response.text === 'function' ? response.text() : response.text;
@@ -490,6 +567,94 @@ Return strict JSON with 6 vocabulary words and 3 grammar rules. Use natural, eve
   return null;
 }
 
+// Expand vocabulary for an existing lesson in PostgreSQL up to 3x (18 words) without duplicating existing words
+export async function expandVocabularyForLesson(
+  sentences,
+  existingVocabulary = [],
+  videoTitle = '',
+  videoId = '',
+  targetCount = TARGET_GEMINI_VOCAB_COUNT
+) {
+  if (!Array.isArray(sentences) || sentences.length === 0) return [];
+
+  const existingLowerSet = new Set(
+    (existingVocabulary || [])
+      .map((v) => String(v?.word || '').trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const needed = Math.max(0, targetCount - existingLowerSet.size);
+  if (needed === 0) return [];
+
+  let collected = [];
+
+  // Attempt 1: Gemini AI rich vocabulary expansion (IPA + POS + natural Cambodian Khmer + example)
+  if (ai) {
+    const sampleText = sentences
+      .slice(0, 60)
+      .map((s) => s.english_text)
+      .join(' ')
+      .slice(0, 5000);
+    const excludeList = Array.from(existingLowerSet).slice(0, 30).join(', ');
+
+    const prompt = `You are a native Cambodian English-Khmer teacher in Phnom Penh.
+Based on this English video transcript (Title: "${
+      videoTitle || videoId
+    }"): "${sampleText}"
+Return strict JSON with ${needed} NEW, distinct, useful English vocabulary words from this video that are NOT in this already-saved list: [${excludeList}].
+Use natural, everyday Cambodian Khmer (ងាយយល់ ដូចគ្រូខ្មែរពន្យល់សិស្សនៅកម្ពុជា):
+{
+  "vocabulary": [
+    {"word": "word", "ipa": "/ipa/", "pos": "noun/verb/adj/adv/phrase", "khmer": "Natural everyday Cambodian Khmer definition", "example": "Example sentence from the video"}
+  ]
+}`;
+
+    const deadline = Date.now() + 12000;
+    for (const modelName of VOCAB_GRAMMAR_GEMINI_MODELS) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs <= 800) break;
+      try {
+        const response = await Promise.race([
+          ai.models.generateContent({
+            model: modelName,
+            contents: prompt,
+            config: buildGeminiConfig(modelName),
+          }),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Gemini vocab expand timeout')), Math.min(10000, remainingMs))
+          ),
+        ]);
+        const rawText = typeof response.text === 'function' ? response.text() : response.text;
+        const parsed = safeParseJson(rawText);
+        const arr = Array.isArray(parsed) ? parsed : parsed?.vocabulary;
+        const fresh = deduplicateVocabularyList(arr, existingLowerSet);
+        if (fresh.length > 0) {
+          collected = fresh.slice(0, needed);
+          break;
+        }
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  // Attempt 2: Top up any remaining slots from the transcript so we reliably hit targetCount (3x)
+  const combinedLowerSet = new Set([
+    ...existingLowerSet,
+    ...collected.map((v) => v.word.toLowerCase()),
+  ]);
+  const remaining = Math.max(0, needed - collected.length);
+  if (remaining > 0) {
+    const extra = await extractAdditionalVocabularyFromSentences(
+      sentences,
+      remaining,
+      combinedLowerSet
+    );
+    collected = [...collected, ...extra];
+  }
+
+  return collected;
+}
+
 export async function generateLessonWithGemini(sentences, videoId) {
   const videoTitle = sentences.videoTitle || '';
 
@@ -499,10 +664,20 @@ export async function generateLessonWithGemini(sentences, videoId) {
   ]);
 
   if (geminiMeta && Array.isArray(geminiMeta.vocabulary) && geminiMeta.vocabulary.length > 0) {
+    let vocabulary = deduplicateVocabularyList(geminiMeta.vocabulary);
+    if (vocabulary.length < TARGET_GEMINI_VOCAB_COUNT) {
+      const existingLower = new Set(vocabulary.map((v) => v.word.toLowerCase()));
+      const extra = await extractAdditionalVocabularyFromSentences(
+        sentences,
+        TARGET_GEMINI_VOCAB_COUNT - vocabulary.length,
+        existingLower
+      );
+      vocabulary = [...vocabulary, ...extra];
+    }
     return {
       title: videoTitle || geminiMeta.title || `English Lesson (${videoId})`,
       translations: khmerTranslations,
-      vocabulary: geminiMeta.vocabulary,
+      vocabulary,
       grammar: geminiMeta.grammar || [],
     };
   }

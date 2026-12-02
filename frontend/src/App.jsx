@@ -3186,7 +3186,7 @@ export default function App() {
                         </div>
                       </div>
                     ) : (
-                      <div className="space-y-3 max-h-[460px] overflow-y-auto smooth-scroll pr-1">
+                      <div className="space-y-3 max-h-[600px] overflow-y-auto smooth-scroll pr-1">
                         {displayedVocabList.map((item, idx) => (
                           <div
                             key={item.id || idx}
@@ -3195,6 +3195,9 @@ export default function App() {
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <div className="flex flex-wrap items-center gap-2">
+                                  <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-slate-100 border border-slate-200/80 text-[10px] font-bold text-slate-500 tabular-nums shrink-0">
+                                    {idx + 1}
+                                  </span>
                                   <span className="font-bold text-sm sm:text-base text-slate-900">
                                     {item.word}
                                   </span>

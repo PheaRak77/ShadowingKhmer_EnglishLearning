@@ -16,7 +16,157 @@ import {
 import {
   generateLessonWithGemini,
   translateTextsToKhmerFast,
+  expandVocabularyForLesson,
+  TARGET_GEMINI_VOCAB_COUNT,
 } from '../services/geminiService.js';
+
+const vocabHealAttemptedIds = new Set();
+const vocabHealInFlight = new Map();
+
+// Self-healing helper: If an existing video lesson has fewer than 3x vocabulary words (18),
+// automatically generate and save the additional distinct words into PostgreSQL.
+export async function healLowVocabularyCount(details) {
+  if (!details?.lesson?.id || !Array.isArray(details.sentences) || details.sentences.length < 2) {
+    return details;
+  }
+
+  const lessonId = details.lesson.id;
+  const currentVocab = Array.isArray(details.vocabulary) ? details.vocabulary : [];
+  if (currentVocab.length >= TARGET_GEMINI_VOCAB_COUNT || vocabHealAttemptedIds.has(lessonId)) {
+    return details;
+  }
+
+  // Deduplicate concurrent requests opening the same lesson at once
+  if (vocabHealInFlight.has(lessonId)) {
+    try {
+      const updatedVocab = await vocabHealInFlight.get(lessonId);
+      if (Array.isArray(updatedVocab)) {
+        details.vocabulary = updatedVocab;
+      }
+    } catch {}
+    return details;
+  }
+
+  const workPromise = (async () => {
+    try {
+      // Re-read fresh vocabulary from PostgreSQL so we never insert duplicates across concurrent workers
+      const freshRes = await pool.query(
+        'SELECT * FROM vocabulary WHERE lesson_id = $1 ORDER BY id ASC',
+        [lessonId]
+      );
+      const freshVocab = freshRes.rows || [];
+      if (freshVocab.length >= TARGET_GEMINI_VOCAB_COUNT) {
+        vocabHealAttemptedIds.add(lessonId);
+        return freshVocab;
+      }
+
+      const newItems = await expandVocabularyForLesson(
+        details.sentences,
+        freshVocab,
+        details.lesson.title || '',
+        details.lesson.video_id || '',
+        TARGET_GEMINI_VOCAB_COUNT
+      );
+
+      const existingLower = new Set(
+        freshVocab.map((v) => String(v.word || '').trim().toLowerCase()).filter(Boolean)
+      );
+      const toInsert = (newItems || []).filter((item) => {
+        const w = String(item?.word || '').trim();
+        const key = w.toLowerCase();
+        if (!w || existingLower.has(key)) return false;
+        existingLower.add(key);
+        return true;
+      });
+
+      if (toInsert.length === 0) {
+        vocabHealAttemptedIds.add(lessonId);
+        return freshVocab;
+      }
+
+      const ownerUserId = details.lesson.user_id;
+      const vValues = [];
+      const vPlaceholders = toInsert.map((v, idx) => {
+        const base = idx * 7;
+        vValues.push(
+          ownerUserId,
+          lessonId,
+          String(v.word || '').trim().slice(0, 100),
+          String(v.ipa || '').trim().slice(0, 100),
+          String(v.pos || 'word').trim().slice(0, 50),
+          String(v.khmer || '').trim() || 'ពាក្យគន្លឹះ',
+          String(v.example || '').trim()
+        );
+        return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7})`;
+      });
+
+      const insertedRes = await pool.query(
+        `INSERT INTO vocabulary (user_id, lesson_id, word, ipa, part_of_speech, khmer_meaning, example_sentence)
+         VALUES ${vPlaceholders.join(', ')}
+         RETURNING *`,
+        vValues
+      );
+
+      const mergedVocab = [...freshVocab, ...(insertedRes.rows || [])];
+      vocabHealAttemptedIds.add(lessonId);
+      invalidateAllLessonCaches(lessonId);
+      console.log(
+        `📚 Expanded vocabulary for lesson #${lessonId}: ${freshVocab.length} -> ${mergedVocab.length} words`
+      );
+      return mergedVocab;
+    } catch (err) {
+      console.warn(`Self-heal vocabulary warning (lesson #${lessonId}):`, err.message);
+      return currentVocab;
+    } finally {
+      vocabHealInFlight.delete(lessonId);
+    }
+  })();
+
+  vocabHealInFlight.set(lessonId, workPromise);
+  const updatedVocab = await workPromise;
+  if (Array.isArray(updatedVocab)) {
+    details.vocabulary = updatedVocab;
+  }
+  return details;
+}
+
+// Gentle one-time startup backfill so all existing lessons in PostgreSQL automatically reach 3x vocabulary
+export async function backfillLowVocabularyLessonsInBackground() {
+  try {
+    const res = await pool.query(
+      `SELECT l.id
+       FROM lessons l
+       LEFT JOIN vocabulary v ON v.lesson_id = l.id
+       LEFT JOIN sentences s ON s.lesson_id = l.id
+       GROUP BY l.id
+       HAVING COUNT(DISTINCT s.id) >= 2 AND COUNT(DISTINCT v.id) < $1
+       ORDER BY l.is_public DESC, l.id DESC
+       LIMIT 60`,
+      [TARGET_GEMINI_VOCAB_COUNT]
+    );
+
+    const rows = res.rows || [];
+    if (rows.length === 0) return;
+
+    console.log(
+      `📚 Background vocabulary upgrade: expanding ${rows.length} existing lesson(s) to ${TARGET_GEMINI_VOCAB_COUNT} words (3x)...`
+    );
+
+    for (const row of rows) {
+      try {
+        const details = await LessonModel.findByIdWithDetails(row.id, null, true, true);
+        if (details) {
+          await healLowVocabularyCount(details);
+        }
+      } catch (err) {
+        console.warn(`Background vocab backfill warning (lesson #${row.id}):`, err.message);
+      }
+      await new Promise((r) => setTimeout(r, 1200));
+    }
+  } catch (err) {
+    console.warn('Background vocabulary backfill skipped:', err.message);
+  }
+}
 
 // Self-healing helper: If an existing lesson has placeholder Khmer text ('ការបកប្រែភាសាខ្មែរ'),
 // automatically re-translate and save real Khmer into PostgreSQL.
@@ -135,7 +285,8 @@ export const LessonController = {
 
       // Non-blocking view increment so opening a lesson returns immediately
       LessonModel.incrementViewCount(lessonId).catch(() => {});
-      const healed = await healMissingKhmerTranslations(details);
+      let healed = await healMissingKhmerTranslations(details);
+      healed = await healLowVocabularyCount(healed);
       setCached(cacheKey, healed, 300_000);
       return res.json(healed);
     } catch (err) {
@@ -233,7 +384,8 @@ export const LessonController = {
         ).catch(() => {});
       }
 
-      const healed = await healMissingKhmerTranslations(details);
+      let healed = await healMissingKhmerTranslations(details);
+      healed = await healLowVocabularyCount(healed);
       if (healed.lesson?.is_public) {
         setCached(cacheKey, healed, 300_000);
       }
@@ -285,10 +437,11 @@ export const LessonController = {
               }
             }
             console.log(`⚡ Instant cache hit from PostgreSQL for video ${videoId}`);
-            const [healed, quota] = await Promise.all([
+            const [healedKhmer, quota] = await Promise.all([
               healMissingKhmerTranslations(existing),
               LimitModel.getUserQuotaStatus(req.user.id, req.user.role),
             ]);
+            const healed = await healLowVocabularyCount(healedKhmer);
             return res.status(200).json({ ...healed, quota });
           }
         }

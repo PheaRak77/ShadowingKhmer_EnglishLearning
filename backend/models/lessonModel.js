@@ -290,11 +290,11 @@ export const LessonModel = {
           vValues.push(
             userId,
             lesson.id,
-            v.word.trim(),
-            v.ipa || '',
-            v.pos || 'word',
-            v.khmer,
-            v.example || ''
+            String(v.word || '').trim().slice(0, 100),
+            String(v.ipa || '').trim().slice(0, 100),
+            String(v.pos || 'word').trim().slice(0, 50),
+            String(v.khmer || '').trim() || 'ពាក្យគន្លឹះ',
+            String(v.example || '').trim()
           );
           return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7})`;
         });

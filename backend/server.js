@@ -9,6 +9,7 @@ import { fileURLToPath } from 'url';
 import { ensureSchemaUpToDate } from './config/db.js';
 import { LessonModel, STUDENT_LESSON_RETENTION_DAYS } from './models/lessonModel.js';
 import { getConfiguredGeminiModels } from './services/geminiService.js';
+import { backfillLowVocabularyLessonsInBackground } from './controllers/lessonController.js';
 import authRoutes from './routes/authRoutes.js';
 import lessonRoutes from './routes/lessonRoutes.js';
 import vocabularyRoutes from './routes/vocabularyRoutes.js';
@@ -118,6 +119,11 @@ ensureSchemaUpToDate().then(async () => {
   setInterval(() => {
     LessonModel.purgeExpiredStudentLessons(STUDENT_LESSON_RETENTION_DAYS).catch(() => {});
   }, 15 * 60 * 1000);
+
+  // Gently expand existing lessons with < 18 vocabulary words in the background after boot
+  setTimeout(() => {
+    backfillLowVocabularyLessonsInBackground().catch(() => {});
+  }, 8000);
 
   const server = app.listen(PORT, () => {
     console.log(`🚀 Khmer-English Shadowing MVC Backend running on http://localhost:${PORT}`);
