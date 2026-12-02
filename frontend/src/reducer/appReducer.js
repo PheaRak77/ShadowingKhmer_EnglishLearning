@@ -167,6 +167,12 @@ export const initialState = {
     searchQuery: '',
     langMode: 'bilingual', // 'bilingual' | 'en' | 'km'
     answers: {}, // { [exerciseIdx]: selectedOptionIdx }
+    basicsCheck: {
+      isOpen: false,
+      currentIndex: 0,
+      answers: {}, // { [questionIdx]: selectedOptionIdx }
+      submitted: false,
+    },
     completedLessonIds: (() => {
       try {
         const saved = JSON.parse(localStorage.getItem('sk_grammar_completed') || '[]');
@@ -1530,6 +1536,10 @@ export function appReducer(state, action) {
           ...state.grammarCourse,
           activeLessonId: action.payload,
           answers: {},
+          basicsCheck: {
+            ...state.grammarCourse.basicsCheck,
+            isOpen: false,
+          },
         },
       };
 
@@ -1540,6 +1550,76 @@ export function appReducer(state, action) {
           ...state.grammarCourse,
           activeLessonId: null,
           answers: {},
+          basicsCheck: {
+            ...state.grammarCourse.basicsCheck,
+            isOpen: false,
+          },
+        },
+      };
+
+    case 'GRAMMAR_COURSE_OPEN_BASICS_CHECK':
+      return {
+        ...state,
+        grammarCourse: {
+          ...state.grammarCourse,
+          activeLessonId: null,
+          basicsCheck: {
+            isOpen: true,
+            currentIndex: 0,
+            answers: {},
+            submitted: false,
+          },
+        },
+      };
+
+    case 'GRAMMAR_COURSE_CLOSE_BASICS_CHECK':
+      return {
+        ...state,
+        grammarCourse: {
+          ...state.grammarCourse,
+          basicsCheck: {
+            ...state.grammarCourse.basicsCheck,
+            isOpen: false,
+          },
+        },
+      };
+
+    case 'GRAMMAR_COURSE_ANSWER_BASICS_CHECK':
+      return {
+        ...state,
+        grammarCourse: {
+          ...state.grammarCourse,
+          basicsCheck: {
+            ...state.grammarCourse.basicsCheck,
+            answers: {
+              ...state.grammarCourse.basicsCheck.answers,
+              [action.payload.questionIndex]: action.payload.optionIndex,
+            },
+          },
+        },
+      };
+
+    case 'GRAMMAR_COURSE_BASICS_CHECK_STEP':
+      return {
+        ...state,
+        grammarCourse: {
+          ...state.grammarCourse,
+          basicsCheck: {
+            ...state.grammarCourse.basicsCheck,
+            currentIndex: action.payload,
+          },
+        },
+      };
+
+    case 'GRAMMAR_COURSE_FINISH_BASICS_CHECK':
+      return {
+        ...state,
+        grammarCourse: {
+          ...state.grammarCourse,
+          basicsCheck: {
+            ...state.grammarCourse.basicsCheck,
+            submitted: true,
+          },
         },
       };
 
@@ -1607,6 +1687,42 @@ export function appReducer(state, action) {
         grammarCourse: {
           ...state.grammarCourse,
           completedLessonIds: updated,
+        },
+      };
+    }
+
+    case 'GRAMMAR_COURSE_MARK_MANY_COMPLETE': {
+      const incoming = Array.isArray(action.payload?.lessonIds)
+        ? action.payload.lessonIds
+        : Array.isArray(action.payload)
+        ? action.payload
+        : [];
+      const existing = state.grammarCourse.completedLessonIds || [];
+      const newlyCompleted = incoming.filter((id) => id && !existing.includes(id));
+      const updated = newlyCompleted.length > 0 ? [...existing, ...newlyCompleted] : existing;
+      try {
+        localStorage.setItem('sk_grammar_completed', JSON.stringify(updated));
+      } catch {}
+      const xpGain = Math.min(newlyCompleted.length * 30, 250);
+      return {
+        ...state,
+        progressStats:
+          xpGain > 0
+            ? addActivityXp(state.progressStats, state.auth.user?.id, xpGain)
+            : state.progressStats,
+        grammarCourse: {
+          ...state.grammarCourse,
+          selectedStageId:
+            action.payload?.nextStageId !== undefined
+              ? action.payload.nextStageId
+              : state.grammarCourse.selectedStageId,
+          completedLessonIds: updated,
+          basicsCheck: {
+            isOpen: false,
+            currentIndex: 0,
+            answers: {},
+            submitted: false,
+          },
         },
       };
     }
