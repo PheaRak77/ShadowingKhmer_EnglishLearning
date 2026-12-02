@@ -110,6 +110,7 @@ export const initialState = {
       tags: 'Daily Conversation, Story',
       isPublic: true,
       creating: false,
+      createProgress: 0,
     },
     editingLessonId: null,
     lessonEditForm: {
@@ -147,10 +148,16 @@ export const initialState = {
   isLoopingSentence: false,
   selectedWordPopup: null,
   dictation: {
+    difficulty: 'easy', // 'easy' | 'medium' | 'hard'
+    mode: 'fill', // 'fill' | 'arrange' | 'sentence'
+    started: false,
+    blankInputs: {}, // { [wordIdx]: value }
+    arrangePicked: [], // [{ bankIdx, word }]
     userInput: '',
     isChecked: false,
     accuracy: 0,
     showHint: false,
+    revealTranscript: false,
   },
   vocabView: {
     tab: 'lesson',
@@ -732,6 +739,19 @@ export function appReducer(state, action) {
           createLibraryForm: {
             ...state.adminDashboard.createLibraryForm,
             creating: true,
+            createProgress: 8,
+          },
+        },
+      };
+
+    case 'ADMIN_CREATE_LIBRARY_PROGRESS':
+      return {
+        ...state,
+        adminDashboard: {
+          ...state.adminDashboard,
+          createLibraryForm: {
+            ...state.adminDashboard.createLibraryForm,
+            createProgress: Math.min(98, Math.max(0, Number(action.payload) || 0)),
           },
         },
       };
@@ -766,10 +786,12 @@ export function appReducer(state, action) {
                 ...state.adminDashboard.createLibraryForm,
                 videoUrl: '',
                 creating: false,
+                createProgress: 100,
               }
             : {
                 ...state.adminDashboard.createLibraryForm,
                 creating: false,
+                createProgress: 0,
               },
           lessons: enriched
             ? [enriched, ...state.adminDashboard.lessons.filter((l) => l.id !== enriched.id)]
@@ -1062,7 +1084,11 @@ export function appReducer(state, action) {
         sentenceSearchQuery: '',
         selectedWordPopup: null,
         vocabView: { ...state.vocabView, currentCardIndex: 0, isFlipped: false },
-        dictation: { userInput: '', isChecked: false, accuracy: 0, showHint: false },
+        dictation: {
+          ...initialState.dictation,
+          difficulty: state.dictation?.difficulty || 'easy',
+          mode: state.dictation?.mode || 'fill',
+        },
         shadowing: {
           ...state.shadowing,
           isPlaying: false,
@@ -1191,10 +1217,10 @@ export function appReducer(state, action) {
         ...state,
         activeSentenceIndex: action.payload,
         dictation: {
-          userInput: '',
-          isChecked: false,
-          accuracy: 0,
-          showHint: false,
+          ...initialState.dictation,
+          difficulty: state.dictation?.difficulty || 'easy',
+          mode: state.dictation?.mode || 'fill',
+          started: state.dictation?.started || false,
         },
         shadowing: {
           ...state.shadowing,
@@ -1202,6 +1228,91 @@ export function appReducer(state, action) {
           isWaitingToSpeak: false,
           speakCountdownRemaining: 0,
           speakCountdownTotal: 0,
+        },
+      };
+
+    case 'DICTATION_SET_DIFFICULTY':
+      return {
+        ...state,
+        dictation: {
+          ...state.dictation,
+          difficulty: action.payload,
+          blankInputs: {},
+          arrangePicked: [],
+          userInput: '',
+          isChecked: false,
+          accuracy: 0,
+        },
+      };
+
+    case 'DICTATION_SET_MODE':
+      return {
+        ...state,
+        dictation: {
+          ...state.dictation,
+          mode: action.payload,
+          blankInputs: {},
+          arrangePicked: [],
+          userInput: '',
+          isChecked: false,
+          accuracy: 0,
+        },
+      };
+
+    case 'DICTATION_START':
+      return {
+        ...state,
+        dictation: {
+          ...state.dictation,
+          started: true,
+          blankInputs: {},
+          arrangePicked: [],
+          isChecked: false,
+          accuracy: 0,
+        },
+      };
+
+    case 'DICTATION_UPDATE_BLANK':
+      return {
+        ...state,
+        dictation: {
+          ...state.dictation,
+          blankInputs: {
+            ...(state.dictation.blankInputs || {}),
+            [action.payload.index]: action.payload.value,
+          },
+          isChecked: false,
+        },
+      };
+
+    case 'DICTATION_ARRANGE_PICK':
+      return {
+        ...state,
+        dictation: {
+          ...state.dictation,
+          arrangePicked: [...(state.dictation.arrangePicked || []), action.payload],
+          isChecked: false,
+        },
+      };
+
+    case 'DICTATION_ARRANGE_UNPICK':
+      return {
+        ...state,
+        dictation: {
+          ...state.dictation,
+          arrangePicked: (state.dictation.arrangePicked || []).filter(
+            (item) => item.bankIdx !== action.payload
+          ),
+          isChecked: false,
+        },
+      };
+
+    case 'DICTATION_TOGGLE_TRANSCRIPT_REVEAL':
+      return {
+        ...state,
+        dictation: {
+          ...state.dictation,
+          revealTranscript: !state.dictation.revealTranscript,
         },
       };
 
@@ -1215,15 +1326,19 @@ export function appReducer(state, action) {
         },
       };
 
-    case 'DICTATION_CHECK':
+    case 'DICTATION_CHECK': {
+      const score = Number(action.payload || 0);
+      const earnedXp = score >= 80 ? 15 : 5;
       return {
         ...state,
+        progressStats: addActivityXp(state.progressStats, state.auth.user?.id, earnedXp, 'dictation'),
         dictation: {
           ...state.dictation,
           isChecked: true,
-          accuracy: action.payload,
+          accuracy: score,
         },
       };
+    }
 
     case 'DICTATION_TOGGLE_HINT':
       return {
@@ -1238,10 +1353,12 @@ export function appReducer(state, action) {
       return {
         ...state,
         dictation: {
+          ...state.dictation,
+          blankInputs: {},
+          arrangePicked: [],
           userInput: '',
           isChecked: false,
           accuracy: 0,
-          showHint: false,
         },
       };
 
@@ -1267,7 +1384,7 @@ export function appReducer(state, action) {
           [idx]: markingDone,
         },
         progressStats: markingDone
-          ? addActivityXp(state.progressStats, state.auth.user?.id, 10)
+          ? addActivityXp(state.progressStats, state.auth.user?.id, 10, 'shadowing')
           : state.progressStats,
       };
     }
@@ -1332,7 +1449,7 @@ export function appReducer(state, action) {
       const newWord = action.payload;
       return {
         ...state,
-        progressStats: addActivityXp(state.progressStats, state.auth.user?.id, 15),
+        progressStats: addActivityXp(state.progressStats, state.auth.user?.id, 15, 'vocabulary'),
         vocabulary: [newWord, ...state.vocabulary.filter((w) => w.id !== newWord.id)],
         allSavedVocabulary: [
           newWord,
@@ -1453,7 +1570,7 @@ export function appReducer(state, action) {
           ...state.completedSentencesMap,
           [idx]: true,
         },
-        progressStats: addActivityXp(state.progressStats, state.auth.user?.id, 10),
+        progressStats: addActivityXp(state.progressStats, state.auth.user?.id, 10, 'shadowing'),
       };
     }
 
@@ -1715,7 +1832,7 @@ export function appReducer(state, action) {
       return {
         ...state,
         progressStats: isNewCompletion
-          ? addActivityXp(state.progressStats, state.auth.user?.id, 50)
+          ? addActivityXp(state.progressStats, state.auth.user?.id, 50, 'grammar')
           : state.progressStats,
         grammarCourse: {
           ...state.grammarCourse,
@@ -1741,7 +1858,7 @@ export function appReducer(state, action) {
         ...state,
         progressStats:
           xpGain > 0
-            ? addActivityXp(state.progressStats, state.auth.user?.id, xpGain)
+            ? addActivityXp(state.progressStats, state.auth.user?.id, xpGain, 'grammar')
             : state.progressStats,
         grammarCourse: {
           ...state.grammarCourse,

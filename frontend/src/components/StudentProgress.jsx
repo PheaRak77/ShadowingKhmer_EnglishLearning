@@ -6,6 +6,7 @@ import {
   Award,
   Share2,
   Mic,
+  Headphones,
   BookOpen,
   GraduationCap,
   ArrowRight,
@@ -15,6 +16,33 @@ import {
 } from 'lucide-react';
 import { useAppContext } from '../reducer/appReducer.js';
 import { ENGLISH_LEVELS, computeStudentProgressSummary } from '../utils/studentLevel.js';
+
+const SKILL_ICON_META = {
+  shadowing: {
+    icon: Mic,
+    colorClass: 'text-sky-600',
+  },
+  dictation: {
+    icon: Headphones,
+    colorClass: 'text-amber-600',
+  },
+  vocabulary: {
+    icon: BookOpen,
+    colorClass: 'text-purple-600',
+  },
+  grammar: {
+    icon: GraduationCap,
+    colorClass: 'text-rose-600',
+  },
+};
+
+const HEATMAP_CELL_STYLES = {
+  0: 'bg-slate-200/70 border border-slate-200/80',
+  1: 'bg-blue-100 border border-blue-200/80',
+  2: 'bg-blue-200 border border-blue-300/80',
+  3: 'bg-[#2563EB]/75 border border-[#2563EB]/50',
+  4: 'bg-[#2563EB] border border-[#2563EB]',
+};
 
 export default function StudentProgress({ onStartShadowing, onOpenGrammar, onOpenVocabulary }) {
   const { state, dispatch } = useAppContext();
@@ -87,25 +115,27 @@ export default function StudentProgress({ onStartShadowing, onOpenGrammar, onOpe
     .slice(0, 2)
     .toUpperCase();
 
+  const unlockedBadges = summary.badges.filter((b) => b.unlocked);
+
   return (
-    <div className="max-w-5xl mx-auto space-y-6 animate-fade-in-up">
-      {/* Page Heading (matches clean editorial Claude.com + Progress layout) */}
+    <div className="max-w-5xl mx-auto space-y-5 sm:space-y-6 animate-fade-in-up">
+      {/* Page Heading (matches Claude.com + Reference Progress Layout) */}
       <div className="space-y-1">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
           My progress
         </h1>
         <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
-          Everything you have built so far — your streak, your English level, completed grammar lessons, and the words you now own.
+          Everything you have built so far — your streak, your standing on the board, and the words you now own.
         </p>
         <p className="text-xs text-slate-500 khmer-text">
-          វឌ្ឍនភាពសិក្សាភាសាអង់គ្លេសរបស់អ្នក — កម្រិតភាសា ពិន្ទុ XP មេរៀនដែលបានហ្វឹកហាត់ និងពាក្យសព្ទដែលបានរក្សាទុក។
+          វឌ្ឍនភាពសិក្សាភាសាអង់គ្លេសរបស់អ្នក — កម្រិតភាសា ពិន្ទុ XP សកម្មភាពប្រចាំថ្ងៃ និងពាក្យសព្ទដែលបានរក្សាទុក។
         </p>
       </div>
 
-      {/* HERO PROFILE + LEVEL PROGRESS + 4 STAT CARDS */}
-      <section className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-sm space-y-6">
+      {/* HERO PROFILE + LEVEL PROGRESS + 4 STAT CARDS + BADGES STRIP */}
+      <section className="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-7 shadow-sm space-y-5 sm:space-y-6">
         {/* Top Row: Avatar + Name + Flag + Member Since + Share Button */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
             {user?.avatar_url ? (
               <img
@@ -121,10 +151,10 @@ export default function StudentProgress({ onStartShadowing, onOpenGrammar, onOpe
 
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 truncate">
+                <h2 className="text-base sm:text-xl font-extrabold text-slate-900 truncate">
                   {user?.username || 'Student'}
                 </h2>
-                <span className="text-lg leading-none" title="Cambodia" aria-label="Cambodia">
+                <span className="text-base sm:text-lg leading-none" title="Cambodia" aria-label="Cambodia">
                   🇰🇭
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 border border-blue-200 text-[#2563EB]">
@@ -138,7 +168,7 @@ export default function StudentProgress({ onStartShadowing, onOpenGrammar, onOpe
           <button
             type="button"
             onClick={handleShareProgress}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-semibold text-slate-700 shadow-sm transition-all cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5 text-slate-500" />
             <span>Share</span>
@@ -181,8 +211,8 @@ export default function StudentProgress({ onStartShadowing, onOpenGrammar, onOpe
           </div>
         </div>
 
-        {/* 4 Clean Stat Cards (Exact Screenshot Layout) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* 4 Clean Stat Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
           {[
             {
               label: 'DAY STREAK',
@@ -213,7 +243,7 @@ export default function StudentProgress({ onStartShadowing, onOpenGrammar, onOpe
             return (
               <div
                 key={stat.label}
-                className="rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3.5 flex items-center gap-3"
+                className="rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-3 sm:px-4 sm:py-3.5 flex items-center gap-3"
               >
                 <div className={`shrink-0 ${stat.iconColor}`}>
                   <Icon className="w-5 h-5" />
@@ -229,6 +259,110 @@ export default function StudentProgress({ onStartShadowing, onOpenGrammar, onOpe
               </div>
             );
           })}
+        </div>
+
+        {/* BADGES Inline Strip Inside Hero Card (Matches Screenshot #3) */}
+        <div className="pt-4 border-t border-slate-100 space-y-2.5">
+          <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-400">
+            BADGES
+          </div>
+
+          {unlockedBadges.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {unlockedBadges.map((badge) => (
+                <span
+                  key={badge.id}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-700 text-xs font-bold shadow-sm"
+                  title={badge.desc}
+                >
+                  <span className="text-xs leading-none">{badge.icon}</span>
+                  <span>{badge.title}</span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500">
+              Practice your first Shadowing, Dictation, or Grammar activity to unlock your first badge.
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* SKILLS — LAST 30 DAYS HEATMAP (Matches Screenshot #3 Across Mobile, Tablet & Laptop) */}
+      <section className="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-sm space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-base font-extrabold text-slate-900">Skills</h3>
+          <span className="text-xs font-semibold text-slate-400">Last 30 days</span>
+        </div>
+
+        <div className="overflow-x-auto no-scrollbar pb-1">
+          <div className="min-w-[520px] space-y-2.5">
+            {summary.skillRows.map((row) => {
+              const meta = SKILL_ICON_META[row.id] || SKILL_ICON_META.shadowing;
+              const SkillIcon = meta.icon;
+              return (
+                <div
+                  key={row.id}
+                  className="grid grid-cols-[116px_1fr_72px] sm:grid-cols-[130px_1fr_76px] items-center gap-3"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <SkillIcon className={`w-3.5 h-3.5 shrink-0 ${meta.colorClass}`} />
+                    <span className="text-xs sm:text-[13px] font-semibold text-slate-800 truncate">
+                      {row.label}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-[repeat(30,minmax(0,1fr))] gap-[3px] sm:gap-1">
+                    {row.cells.map((cell) => (
+                      <div
+                        key={cell.dateKey}
+                        title={`${row.label} · ${cell.label}: ${cell.count} activit${
+                          cell.count === 1 ? 'y' : 'ies'
+                        }`}
+                        className={`h-4 sm:h-[18px] rounded-[4px] transition-transform duration-150 hover:scale-110 ${
+                          HEATMAP_CELL_STYLES[cell.level] || HEATMAP_CELL_STYLES[0]
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="text-right text-[11px] font-semibold text-slate-500 tabular-nums whitespace-nowrap">
+                    {row.activeDaysCount}/30 days
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Calendar Range Axis Aligned with the 30-Day Grid */}
+            <div className="grid grid-cols-[116px_1fr_72px] sm:grid-cols-[130px_1fr_76px] items-center gap-3 pt-0.5">
+              <div />
+              <div className="flex items-center justify-between text-[10px] font-medium text-slate-400">
+                <span>{summary.rangeStartLabel}</span>
+                <span>Today</span>
+              </div>
+              <div />
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Caption & Intensity Legend */}
+        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <div>
+            Least practised:{' '}
+            <span className="font-bold text-slate-800">{summary.leastPractised?.label}</span> —{' '}
+            {summary.leastPractised?.activeDaysCount || 0} of the last 30 days.
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] text-slate-400 mr-0.5">Less</span>
+            {[0, 1, 2, 3, 4].map((lvl) => (
+              <span
+                key={lvl}
+                className={`w-3 h-3 rounded-[3px] inline-block ${HEATMAP_CELL_STYLES[lvl]}`}
+              />
+            ))}
+            <span className="text-[10px] text-slate-400 ml-0.5">More</span>
+          </div>
         </div>
       </section>
 
@@ -376,7 +510,7 @@ export default function StudentProgress({ onStartShadowing, onOpenGrammar, onOpe
                     key={item.label}
                     type="button"
                     onClick={item.onClick}
-                    className="w-full p-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 hover:bg-blue-50/50 hover:border-blue-200 flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer group"
+                    className="w-full p-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 hover:bg-blue-50/50 hover:border-blue-200 flex items-center justify-between gap-2.5 text-left transition-all active:scale-[0.985] cursor-pointer group"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-8 h-8 rounded-xl bg-white border border-slate-200/80 text-[#2563EB] flex items-center justify-center shrink-0">

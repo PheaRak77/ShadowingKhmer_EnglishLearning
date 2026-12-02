@@ -22,11 +22,25 @@ import {
   PlusCircle,
   Youtube,
   X,
+  Check,
+  Play,
+  Sparkles,
 } from 'lucide-react';
 import { useAppContext } from '../reducer/appReducer.js';
 import { GoogleIcon } from './AuthForm.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
+
+function extractAdminPreviewId(url) {
+  if (!url) return null;
+  const match = String(url)
+    .trim()
+    .match(
+      /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?/\s]{11})/i
+    );
+  if (match?.[1]) return match[1];
+  return /^[a-zA-Z0-9_-]{11}$/.test(String(url).trim()) ? String(url).trim() : null;
+}
 
 async function parseJsonSafe(response) {
   const text = await response.text();
@@ -278,6 +292,12 @@ export default function AdminDashboard({ onOpenLesson }) {
     if (!createLibraryForm.videoUrl.trim() || createLibraryForm.creating) return;
 
     dispatch({ type: 'ADMIN_CREATE_LIBRARY_START' });
+    let simulatedPct = 10;
+    const progressTimer = setInterval(() => {
+      simulatedPct = simulatedPct < 88 ? simulatedPct + (simulatedPct < 45 ? 8 : 3) : simulatedPct;
+      dispatch({ type: 'ADMIN_CREATE_LIBRARY_PROGRESS', payload: simulatedPct });
+    }, 650);
+
     try {
       const res = await fetch(`${API_BASE}/api/lessons/create`, {
         method: 'POST',
@@ -294,6 +314,7 @@ export default function AdminDashboard({ onOpenLesson }) {
       });
       const data = await parseJsonSafe(res);
       if (res.ok && data.lesson) {
+        dispatch({ type: 'ADMIN_CREATE_LIBRARY_PROGRESS', payload: 100 });
         dispatch({ type: 'ADMIN_CREATE_LIBRARY_DONE', payload: data });
         dispatch({
           type: 'SET_NOTIFICATION',
@@ -315,6 +336,8 @@ export default function AdminDashboard({ onOpenLesson }) {
         type: 'SET_NOTIFICATION',
         payload: { type: 'error', message: 'Network error while creating video lesson.' },
       });
+    } finally {
+      clearInterval(progressTimer);
     }
   };
 
@@ -590,12 +613,12 @@ export default function AdminDashboard({ onOpenLesson }) {
             <button
               type="submit"
               disabled={createLibraryForm.creating || !createLibraryForm.videoUrl.trim()}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap"
             >
               {createLibraryForm.creating ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Creating...</span>
+                  <span>Generating...</span>
                 </>
               ) : (
                 <>
@@ -606,6 +629,124 @@ export default function AdminDashboard({ onOpenLesson }) {
             </button>
           </div>
         </div>
+
+        {/* Instant Live YouTube Thumbnail Preview When URL Pasted */}
+        {(() => {
+          const previewVid = extractAdminPreviewId(createLibraryForm.videoUrl);
+          if (!previewVid || createLibraryForm.creating) return null;
+          return (
+            <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-2.5 sm:p-3 flex items-center justify-between gap-3 animate-fade-in">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="relative w-20 h-12 rounded-xl overflow-hidden bg-slate-900 shrink-0">
+                  <img
+                    src={`https://i.ytimg.com/vi/${previewVid}/mqdefault.jpg`}
+                    alt="YouTube preview"
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute inset-0 bg-black/25 flex items-center justify-center">
+                    <Play className="w-3.5 h-3.5 text-white fill-white" />
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>Valid YouTube video ready</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                    ID: {previewVid} · Level {createLibraryForm.cefrLevel} · Auto-generates English, Khmer &amp; 20 vocab words
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  dispatch({
+                    type: 'ADMIN_UPDATE_CREATE_LIBRARY_FORM',
+                    payload: { field: 'videoUrl', value: '' },
+                  })
+                }
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
+                title="Clear YouTube URL"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          );
+        })()}
+
+        {/* Rich Animated 3-Step Video Paste Progress Panel (Visible while creating) */}
+        {createLibraryForm.creating && (
+          <div className="p-4 rounded-2xl border border-blue-200/80 bg-blue-50/60 space-y-3 animate-fade-in-up">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-end gap-[2px] h-4 shrink-0" aria-hidden="true">
+                  {[0, 0.14, 0.28, 0.42].map((delay, i) => (
+                    <span
+                      key={i}
+                      style={{ animationDelay: `${delay}s` }}
+                      className="w-[3px] h-full rounded-full bg-[#2563EB] animate-wave-bar"
+                    />
+                  ))}
+                </div>
+                <span className="text-xs sm:text-sm font-bold text-slate-800 truncate">
+                  {(createLibraryForm.createProgress || 0) < 35
+                    ? 'Step 1/3: Extracting YouTube video captions...'
+                    : (createLibraryForm.createProgress || 0) < 75
+                    ? 'Step 2/3: AI translating Khmer & extracting 20 words...'
+                    : 'Step 3/3: Publishing lesson to All Lessons...'}
+                </span>
+              </div>
+
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-blue-200 text-xs font-extrabold text-[#2563EB] tabular-nums shrink-0">
+                <Sparkles className="w-3 h-3" />
+                <span>{createLibraryForm.createProgress || 8}%</span>
+              </span>
+            </div>
+
+            <div className="relative w-full h-2.5 bg-slate-200/80 rounded-full overflow-hidden">
+              <div
+                className="relative h-full bg-gradient-to-r from-[#2563EB] via-indigo-500 to-purple-500 rounded-full transition-all duration-500 ease-out overflow-hidden"
+                style={{ width: `${createLibraryForm.createProgress || 8}%` }}
+              >
+                <div className="absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent animate-shimmer" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: '1. Captions', min: 0, doneAt: 35 },
+                { label: '2. AI + 20 Words', min: 35, doneAt: 75 },
+                { label: '3. Publish', min: 75, doneAt: 100 },
+              ].map((step) => {
+                const pct = createLibraryForm.createProgress || 8;
+                const done = pct >= step.doneAt;
+                const active = pct >= step.min && !done;
+                return (
+                  <div
+                    key={step.label}
+                    className={`px-2 py-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 border transition-colors ${
+                      done
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : active
+                        ? 'bg-white text-[#2563EB] border-blue-300 shadow-sm'
+                        : 'bg-white/60 text-slate-400 border-slate-200/70'
+                    }`}
+                  >
+                    {done ? (
+                      <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                    ) : active ? (
+                      <Loader2 className="w-3 h-3 animate-spin text-[#2563EB] shrink-0" />
+                    ) : (
+                      <span className="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0" />
+                    )}
+                    <span className="truncate">{step.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </form>
 
       {/* Student YouTube URL Limit Settings Card */}

@@ -44,6 +44,9 @@ import {
   Flame,
   Trophy,
   Gem,
+  ListVideo,
+  ShieldCheck,
+  ArrowUp,
 } from 'lucide-react';
 import { useAppContext } from './reducer/appReducer.js';
 import AllLessonsLibrary from './components/AllLessonsLibrary.jsx';
@@ -52,6 +55,7 @@ import ShadowingSpotlightCard from './components/ShadowingSpotlightCard.jsx';
 import ShadowingRightPanel from './components/ShadowingRightPanel.jsx';
 import ConfirmModal from './components/ConfirmModal.jsx';
 import CreateLessonModal from './components/CreateLessonModal.jsx';
+import DictationWorkspace from './components/DictationWorkspace.jsx';
 import Footer from './components/Footer.jsx';
 import BrandLogo from './components/BrandLogo.jsx';
 import { ensureGoogleGsiLoaded } from './utils/googleGsi.js';
@@ -515,6 +519,25 @@ export default function App() {
   }, [auth.token]);
 
   const vocabEnrichedLessonIdsRef = useRef(new Set());
+  const scrollTopBtnRef = useRef(null);
+
+  // Zero-rerender GPU scroll-to-top button visibility toggle across all devices
+  useEffect(() => {
+    const updateScrollBtn = () => {
+      const btn = scrollTopBtnRef.current;
+      if (!btn) return;
+      if (window.scrollY > 320) {
+        btn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-3', 'scale-90');
+        btn.classList.add('opacity-100', 'translate-y-0', 'scale-100');
+      } else {
+        btn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3', 'scale-90');
+        btn.classList.remove('opacity-100', 'translate-y-0', 'scale-100');
+      }
+    };
+    window.addEventListener('scroll', updateScrollBtn, { passive: true });
+    updateScrollBtn();
+    return () => window.removeEventListener('scroll', updateScrollBtn);
+  }, []);
 
   // Automatically expand video lessons with fewer than 20 vocabulary words using the video's transcript
   useEffect(() => {
@@ -1500,35 +1523,6 @@ export default function App() {
     }
   };
 
-  const handleCheckDictation = (e) => {
-    e.preventDefault();
-    const targetSentence = sentences.find((s) => s.sentence_index === activeSentenceIndex);
-    if (!targetSentence) return;
-
-    const normalize = (str) =>
-      str
-        .toLowerCase()
-        .replace(/[^a-z0-9'\s]/g, '')
-        .split(/\s+/)
-        .filter(Boolean);
-
-    const expectedWords = normalize(targetSentence.english_text);
-    const userWords = normalize(dictation.userInput);
-
-    if (expectedWords.length === 0) return;
-
-    let matches = 0;
-    expectedWords.forEach((w, idx) => {
-      if (userWords[idx] === w) matches++;
-    });
-
-    const accuracy = Math.round((matches / expectedWords.length) * 100);
-    dispatch({ type: 'DICTATION_CHECK', payload: accuracy });
-    if (accuracy >= 80) {
-      dispatch({ type: 'TOGGLE_COMPLETE_SENTENCE', payload: targetSentence.sentence_index });
-    }
-  };
-
   const handleSelectPracticeMode = (mode) => {
     if (isGuest && mode !== 'lesson') {
       dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'login' });
@@ -1824,7 +1818,7 @@ export default function App() {
             </button>
           </div>
 
-          {/* Center: Overlap-Proof Claude-Style Segmented Pill Nav (Desktop >= lg) */}
+          {/* Center: Overlap-Proof Claude-Style Segmented Pill Nav with Icon Emblems (Desktop >= lg) */}
           <nav
             aria-label="Primary navigation"
             className="hidden lg:flex flex-1 justify-center min-w-0 px-1"
@@ -1833,34 +1827,37 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' })}
-                className={`px-3 py-1.5 rounded-full text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
                   activeScreen === 'library'
                     ? 'bg-white text-slate-900 font-semibold shadow-sm'
                     : 'font-medium text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Lessons
+                <ListVideo className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+                <span>Lessons</span>
               </button>
 
               {[
-                { id: 'lesson', label: 'Shadowing' },
-                { id: 'dictation', label: 'Dictation' },
-                { id: 'vocabulary', label: 'Vocabulary' },
+                { id: 'lesson', label: 'Shadowing', icon: Mic, iconColor: 'text-sky-600' },
+                { id: 'dictation', label: 'Dictation', icon: Keyboard, iconColor: 'text-amber-500' },
+                { id: 'vocabulary', label: 'Vocabulary', icon: BookOpen, iconColor: 'text-purple-600' },
               ].map((navItem) => {
                 const isActive =
                   activeScreen === 'workspace' && practiceMode === navItem.id;
                 const isLocked = isGuest && navItem.id !== 'lesson';
+                const NavIcon = navItem.icon;
                 return (
                   <button
                     key={navItem.id}
                     type="button"
                     onClick={() => handleSelectPracticeMode(navItem.id)}
-                    className={`px-3 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
                       isActive
                         ? 'bg-white text-slate-900 font-semibold shadow-sm'
                         : 'font-medium text-slate-600 hover:text-slate-900'
                     }`}
                   >
+                    <NavIcon className={`w-3.5 h-3.5 shrink-0 ${navItem.iconColor}`} />
                     <span>{navItem.label}</span>
                     {isLocked && <Lock className="w-3 h-3 text-slate-400" />}
                   </button>
@@ -1870,13 +1867,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'grammarCourse' })}
-                className={`px-3 py-1.5 rounded-full text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
                   activeScreen === 'grammarCourse'
                     ? 'bg-white text-slate-900 font-semibold shadow-sm'
                     : 'font-medium text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Grammar
+                <GraduationCap className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                <span>Grammar</span>
               </button>
 
               <div className="h-3.5 w-px bg-slate-300/60 mx-0.5 shrink-0" />
@@ -1888,13 +1886,14 @@ export default function App() {
                     ? dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'login' })
                     : dispatch({ type: 'TOGGLE_LESSONS_DRAWER' })
                 }
-                className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
                   isLessonsDrawerOpen
                     ? 'bg-white text-[#2563EB] font-semibold shadow-sm'
                     : 'font-medium text-slate-600 hover:text-slate-900'
                 }`}
                 title="Open your saved personal lessons"
               >
+                <FolderOpen className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>Saved ({activeLessonsList.length})</span>
                 {isGuest ? (
                   <Lock className="w-3 h-3 text-slate-400" />
@@ -1912,13 +1911,14 @@ export default function App() {
                       payload: activeScreen === 'admin' ? 'library' : 'admin',
                     })
                   }
-                  className={`px-3 py-1.5 rounded-full text-xs xl:text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
                     activeScreen === 'admin'
                       ? 'bg-[#2563EB] text-white font-semibold shadow-sm'
                       : 'font-semibold text-[#2563EB] hover:bg-blue-50'
                   }`}
                 >
-                  Admin
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span>Admin</span>
                 </button>
               )}
             </div>
@@ -2194,6 +2194,16 @@ export default function App() {
                 </button>
               </>
             )}
+
+            {/* Tablet / iPad Portrait Menu Toggle (visible 768px-1023px so every section is 1 tap away) */}
+            <button
+              type="button"
+              onClick={() => dispatch({ type: 'TOGGLE_MOBILE_MENU' })}
+              className="lg:hidden w-9 h-9 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:scale-90 flex items-center justify-center transition-transform cursor-pointer shrink-0"
+              aria-label="Toggle navigation menu"
+            >
+              {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
 
           {/* Mobile Ultra-Clean Compact Actions (< md: Guaranteed Zero Overflow on 320px–430px Phones!) */}
@@ -2202,7 +2212,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' })}
-                className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-full border text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
+                className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-full border text-[11px] font-bold transition-all active:scale-95 cursor-pointer shrink-0 ${
                   activeScreen === 'progress'
                     ? 'bg-[#2563EB] text-white border-[#2563EB]'
                     : 'bg-blue-50 text-[#2563EB] border-blue-200'
@@ -2240,7 +2250,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => dispatch({ type: 'TOGGLE_MOBILE_MENU' })}
-              className="w-8 h-8 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center justify-center cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:scale-90 flex items-center justify-center transition-transform cursor-pointer shrink-0"
               aria-label="Toggle mobile menu"
             >
               {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -2248,121 +2258,164 @@ export default function App() {
           </div>
         </div>
 
-        {/* Mobile Dropdown Drawer (< md — Spacious, Touch-Friendly & Organized) */}
+        {/* Mobile & Tablet Color-Coded Icon Menu Drawer (< lg — Matches Screenshot #1 Icon Badges) */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-200/80 bg-white px-4 py-4 space-y-3.5 shadow-xl animate-fade-in">
-            {/* Mobile Page & Practice Navigation Grid */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
-                  dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' });
-                }}
-                className={`py-2.5 px-3 rounded-xl text-xs font-bold text-left transition-colors cursor-pointer ${
-                  activeScreen === 'library'
-                    ? 'bg-[#2563EB] text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                All Lessons
-              </button>
+          <div className="lg:hidden border-t border-slate-200/80 bg-white px-4 py-4 space-y-3.5 shadow-xl animate-fade-in">
+            <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-400 px-0.5">
+              PRACTICE &amp; MENU
+            </div>
+
+            {/* Color-Coded Icon Badge Menu Grid */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
-                { id: 'lesson', label: 'Shadowing' },
-                { id: 'dictation', label: 'Dictation' },
-                { id: 'vocabulary', label: 'Vocabulary' },
-              ].map((navItem) => {
-                const isActive = activeScreen === 'workspace' && practiceMode === navItem.id;
-                const isLocked = isGuest && navItem.id !== 'lesson';
+                {
+                  id: 'library',
+                  label: 'All Lessons',
+                  sub: 'Video library',
+                  icon: ListVideo,
+                  isActive: activeScreen === 'library',
+                  badgeClass: 'bg-blue-50 text-[#2563EB] border-blue-200/80',
+                  onClick: () => {
+                    dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                    dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' });
+                  },
+                },
+                {
+                  id: 'lesson',
+                  label: 'Shadowing',
+                  sub: 'Listen & speak',
+                  icon: Mic,
+                  isActive: activeScreen === 'workspace' && practiceMode === 'lesson',
+                  badgeClass: 'bg-sky-50 text-sky-600 border-sky-200/80',
+                  onClick: () => {
+                    dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                    handleSelectPracticeMode('lesson');
+                  },
+                },
+                {
+                  id: 'dictation',
+                  label: 'Dictation',
+                  sub: 'Fill & arrange',
+                  icon: Keyboard,
+                  isLocked: isGuest,
+                  isActive: activeScreen === 'workspace' && practiceMode === 'dictation',
+                  badgeClass: 'bg-amber-50 text-amber-600 border-amber-200/80',
+                  onClick: () => {
+                    dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                    handleSelectPracticeMode('dictation');
+                  },
+                },
+                {
+                  id: 'vocabulary',
+                  label: 'Vocabulary',
+                  sub: '20 words + cards',
+                  icon: BookOpen,
+                  isLocked: isGuest,
+                  isActive: activeScreen === 'workspace' && practiceMode === 'vocabulary',
+                  badgeClass: 'bg-purple-50 text-purple-600 border-purple-200/80',
+                  onClick: () => {
+                    dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                    handleSelectPracticeMode('vocabulary');
+                  },
+                },
+                {
+                  id: 'grammarCourse',
+                  label: 'Grammar',
+                  sub: '48 step lessons',
+                  icon: GraduationCap,
+                  isActive: activeScreen === 'grammarCourse',
+                  badgeClass: 'bg-rose-50 text-rose-600 border-rose-200/80',
+                  onClick: () => {
+                    dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                    dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'grammarCourse' });
+                  },
+                },
+                {
+                  id: 'saved',
+                  label: 'Saved Videos',
+                  sub: `${activeLessonsList.length} saved`,
+                  icon: FolderOpen,
+                  isActive: isLessonsDrawerOpen,
+                  badgeClass: 'bg-emerald-50 text-emerald-600 border-emerald-200/80',
+                  onClick: () => {
+                    dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                    if (isGuest) {
+                      dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'login' });
+                    } else {
+                      dispatch({ type: 'TOGGLE_LESSONS_DRAWER', payload: true });
+                    }
+                  },
+                },
+                ...(!isGuest
+                  ? [
+                      {
+                        id: 'progress',
+                        label: 'My Progress',
+                        sub: `Lv.${studentProgress.levelObj.level} · ${studentProgress.totalXp} XP`,
+                        icon: Trophy,
+                        isActive: activeScreen === 'progress',
+                        badgeClass: 'bg-indigo-50 text-indigo-600 border-indigo-200/80',
+                        onClick: () => {
+                          dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                          dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' });
+                        },
+                      },
+                    ]
+                  : []),
+                ...(isAdmin
+                  ? [
+                      {
+                        id: 'admin',
+                        label: 'Admin',
+                        sub: 'Manage site',
+                        icon: ShieldCheck,
+                        isActive: activeScreen === 'admin',
+                        badgeClass: 'bg-orange-50 text-orange-500 border-orange-200/80',
+                        onClick: () => {
+                          dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                          dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' });
+                        },
+                      },
+                    ]
+                  : []),
+              ].map((item) => {
+                const ItemIcon = item.icon;
                 return (
                   <button
-                    key={navItem.id}
+                    key={item.id}
                     type="button"
-                    onClick={() => {
-                      dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
-                      handleSelectPracticeMode(navItem.id);
-                    }}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
-                      isActive
-                        ? 'bg-[#2563EB] text-white shadow-sm'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    onClick={item.onClick}
+                    className={`p-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition-all active:scale-[0.97] cursor-pointer min-w-0 ${
+                      item.isActive
+                        ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-sm'
+                        : 'bg-slate-50/80 hover:bg-slate-100 border-slate-200/80 text-slate-800'
                     }`}
                   >
-                    <span>{navItem.label}</span>
-                    {isLocked && <Lock className="w-3 h-3 opacity-60" />}
+                    <span
+                      className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                        item.isActive
+                          ? 'bg-white/20 border-white/25 text-white'
+                          : item.badgeClass
+                      }`}
+                    >
+                      <ItemIcon className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs font-bold truncate">{item.label}</span>
+                        {item.isLocked && <Lock className="w-3 h-3 opacity-70 shrink-0" />}
+                      </div>
+                      <div
+                        className={`text-[10px] truncate mt-0.5 ${
+                          item.isActive ? 'text-white/85' : 'text-slate-500'
+                        }`}
+                      >
+                        {item.sub}
+                      </div>
+                    </div>
                   </button>
                 );
               })}
-              <button
-                type="button"
-                onClick={() => {
-                  dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
-                  dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'grammarCourse' });
-                }}
-                className={`py-2.5 px-3 rounded-xl text-xs font-bold text-left transition-colors cursor-pointer ${
-                  activeScreen === 'grammarCourse'
-                    ? 'bg-[#2563EB] text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                Grammar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
-                  if (isGuest) {
-                    dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'login' });
-                  } else {
-                    dispatch({ type: 'TOGGLE_LESSONS_DRAWER', payload: true });
-                  }
-                }}
-                className="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-between bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <FolderOpen className="w-3.5 h-3.5 text-[#2563EB]" />
-                  <span>Saved Videos</span>
-                </span>
-                <span className="text-[10px] font-extrabold text-[#2563EB]">
-                  {activeLessonsList.length}
-                </span>
-              </button>
-              {!isGuest && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
-                    dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' });
-                  }}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
-                    activeScreen === 'progress'
-                      ? 'bg-[#2563EB] text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  <span>My Progress</span>
-                  <span className="text-[10px] opacity-85">
-                    Lv.{studentProgress.levelObj.level}
-                  </span>
-                </button>
-              )}
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
-                    dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' });
-                  }}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    activeScreen === 'admin'
-                      ? 'bg-[#2563EB] text-white shadow-sm'
-                      : 'bg-blue-50 text-[#2563EB] border border-blue-200'
-                  }`}
-                >
-                  <LayoutDashboard className="w-3.5 h-3.5" />
-                  <span>Admin</span>
-                </button>
-              )}
             </div>
 
             <div className="border-t border-slate-100 pt-3">
@@ -2555,26 +2608,28 @@ export default function App() {
 
               {/* Center: Segmented Practice Mode Pill Bar */}
               <div className="order-3 sm:order-2 w-full sm:w-auto flex justify-center">
-                <div className="inline-flex items-center gap-0.5 p-1 rounded-full bg-white border border-slate-200/90 shadow-sm overflow-x-auto max-w-full">
+                <div className="inline-flex items-center gap-0.5 p-1 rounded-full bg-white border border-slate-200/90 shadow-sm overflow-x-auto no-scrollbar max-w-full">
                   {[
-                    { id: 'lesson', label: 'Shadowing' },
-                    { id: 'dictation', label: 'Dictation' },
-                    { id: 'vocabulary', label: 'Vocabulary' },
-                    { id: 'grammar', label: 'Grammar' },
+                    { id: 'lesson', label: 'Shadowing', icon: Mic, iconColor: 'text-sky-600' },
+                    { id: 'dictation', label: 'Dictation', icon: Keyboard, iconColor: 'text-amber-500' },
+                    { id: 'vocabulary', label: 'Vocabulary', icon: BookOpen, iconColor: 'text-purple-600' },
+                    { id: 'grammar', label: 'Grammar', icon: GraduationCap, iconColor: 'text-rose-500' },
                   ].map((tab) => {
                     const isActive = practiceMode === tab.id;
                     const isLocked = isGuest && tab.id !== 'lesson';
+                    const TabIcon = tab.icon;
                     return (
                       <button
                         key={tab.id}
                         type="button"
                         onClick={() => handleSelectPracticeMode(tab.id)}
-                        className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 transition-all whitespace-nowrap cursor-pointer ${
+                        className={`px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 whitespace-nowrap cursor-pointer ${
                           isActive
                             ? 'bg-[#2563EB] text-white shadow-sm'
                             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                         }`}
                       >
+                        <TabIcon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : tab.iconColor}`} />
                         <span>{tab.label}</span>
                         {isLocked && <Lock className="w-2.5 h-2.5 opacity-60" />}
                       </button>
@@ -2818,8 +2873,20 @@ export default function App() {
                       />
                     )}
 
-                    {/* Compact Lesson Progress Footer Pill on Non-Shadowing Modes */}
-                    {practiceMode !== 'lesson' && (
+                    {/* Complete Interactive Dictation Card (Easy/Medium/Hard + Fill/Arrange/Sentence + Preview/Start) */}
+                    {practiceMode === 'dictation' && activeSentenceObj && (
+                      <DictationWorkspace
+                        activeSentence={activeSentenceObj}
+                        onPlayClip={(sentence) => handleSentenceClick(sentence)}
+                        onSpeakSlow={(text) =>
+                          speakEnglish(text, playbackRate, shadowing.accent)
+                        }
+                        onJumpSentence={(delta) => handleJumpRelativeSentence(delta)}
+                      />
+                    )}
+
+                    {/* Compact Lesson Progress Footer Pill on Vocabulary / Grammar Modes */}
+                    {(practiceMode === 'vocabulary' || practiceMode === 'grammar') && (
                       <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                           <div className="text-xs font-bold text-slate-700">
@@ -2852,197 +2919,7 @@ export default function App() {
 
               {/* RIGHT COLUMN: Dynamic Practice Workspace */}
               <div className="lg:col-span-5">
-                {practiceMode === 'dictation' && (
-                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
-                    {(() => {
-                      const activeSentence =
-                        sentences.find((s) => s.sentence_index === activeSentenceIndex) ||
-                        sentences[0];
-                      if (!activeSentence) return null;
-
-                      const normalize = (str) =>
-                        str
-                          .toLowerCase()
-                          .replace(/[^a-z0-9'\s]/g, '')
-                          .split(/\s+/)
-                          .filter(Boolean);
-
-                      const expectedWords = activeSentence.english_text.split(/\s+/);
-                      const userWordsClean = normalize(dictation.userInput);
-
-                      return (
-                        <>
-                          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                            <div>
-                              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                                <Keyboard className="w-5 h-5 text-amber-500" />
-                                <span>Dictation Practice</span>
-                              </h2>
-                              <p className="text-xs text-slate-500 mt-0.5">
-                                Listen to Sentence #{activeSentence.sentence_index} and type what
-                                you hear.
-                              </p>
-                            </div>
-                            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                              {activeSentence.sentence_index} / {sentences.length}
-                            </span>
-                          </div>
-
-                          {/* Audio Listen Controls */}
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleSentenceClick(activeSentence)}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
-                            >
-                              <Play className="w-3.5 h-3.5 fill-current" />
-                              <span>Play Video Clip</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                speakEnglish(activeSentence.english_text, playbackRate)
-                              }
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold cursor-pointer"
-                            >
-                              <Volume2 className="w-3.5 h-3.5" />
-                              <span>Slow Voice ({playbackRate}x)</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => dispatch({ type: 'DICTATION_TOGGLE_HINT' })}
-                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-600 cursor-pointer ml-auto"
-                            >
-                              {dictation.showHint ? (
-                                <>
-                                  <EyeOff className="w-3.5 h-3.5" />
-                                  <span>Hide Khmer</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>Khmer Hint</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-
-                          {dictation.showHint && (
-                            <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs sm:text-sm text-slate-800 khmer-text">
-                              <span className="font-bold text-amber-800 mr-1.5">ខ្មែរ:</span>
-                              {activeSentence.khmer_text}
-                            </div>
-                          )}
-
-                          {/* Typing Form */}
-                          <form onSubmit={handleCheckDictation} className="space-y-3">
-                            <textarea
-                              rows={3}
-                              placeholder="Type the English sentence you hear..."
-                              value={dictation.userInput}
-                              onChange={(e) =>
-                                dispatch({
-                                  type: 'DICTATION_UPDATE_INPUT',
-                                  payload: e.target.value,
-                                })
-                              }
-                              className="w-full p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all"
-                            />
-
-                            <div className="flex items-center justify-between gap-2">
-                              <button
-                                type="button"
-                                onClick={() => dispatch({ type: 'DICTATION_RESET' })}
-                                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
-                              >
-                                Clear
-                              </button>
-
-                              <button
-                                type="submit"
-                                disabled={!dictation.userInput.trim()}
-                                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer"
-                              >
-                                <Check className="w-4 h-4" />
-                                <span>Check Answer</span>
-                              </button>
-                            </div>
-                          </form>
-
-                          {/* Instant Word-by-Word Accuracy Feedback */}
-                          {dictation.isChecked && (
-                            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/80 space-y-3">
-                              <div className="flex items-center justify-between">
-                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                                  <Award className="w-4 h-4 text-amber-500" />
-                                  <span>Accuracy Score:</span>
-                                </span>
-                                <span
-                                  className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
-                                    dictation.accuracy >= 80
-                                      ? 'bg-emerald-100 text-emerald-700'
-                                      : 'bg-amber-100 text-amber-700'
-                                  }`}
-                                >
-                                  {dictation.accuracy}%
-                                </span>
-                              </div>
-
-                              <div className="flex flex-wrap gap-1.5 text-sm leading-relaxed">
-                                {expectedWords.map((rawWord, idx) => {
-                                  const cleanExpected = rawWord
-                                    .toLowerCase()
-                                    .replace(/[^a-z0-9']/g, '');
-                                  const isCorrect = userWordsClean[idx] === cleanExpected;
-                                  return (
-                                    <span
-                                      key={idx}
-                                      className={`px-1.5 py-0.5 rounded-md font-semibold ${
-                                        isCorrect
-                                          ? 'bg-emerald-100 text-emerald-800'
-                                          : 'bg-rose-100 text-rose-700'
-                                      }`}
-                                    >
-                                      {rawWord}
-                                    </span>
-                                  );
-                                })}
-                              </div>
-
-                              <div className="pt-2 border-t border-slate-200/70 text-xs text-slate-600 khmer-text">
-                                {activeSentence.khmer_text}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Next / Prev Sentence Navigation */}
-                          <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                            <button
-                              type="button"
-                              disabled={activeSentenceIndex <= 1}
-                              onClick={() => handleJumpRelativeSentence(-1)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                            >
-                              <ChevronLeft className="w-4 h-4" /> Prev Sentence
-                            </button>
-                            <button
-                              type="button"
-                              disabled={activeSentenceIndex >= sentences.length}
-                              onClick={() => handleJumpRelativeSentence(1)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-40 cursor-pointer"
-                            >
-                              Next Sentence <ChevronRight className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </>
-                      );
-                    })()}
-                  </div>
-                )}
-
-                {practiceMode === 'lesson' && (
+                {(practiceMode === 'lesson' || practiceMode === 'dictation') && (
                   <ShadowingRightPanel
                     filteredSentences={filteredSentences}
                     activeSentenceRef={activeSentenceRef}
@@ -3425,6 +3302,18 @@ export default function App() {
           CUSTOM SHADOWINGKHMER YOUTUBE LINK CREATOR MODAL
       ========================================================= */}
       <CreateLessonModal onSubmit={handleCreateLesson} />
+
+      {/* Floating GPU Back-to-Top Button (Zero React Re-Renders on Scroll) */}
+      <button
+        ref={scrollTopBtnRef}
+        type="button"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        aria-label="Scroll back to top"
+        title="Back to top"
+        className="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#2563EB] hover:bg-blue-700 text-white shadow-lg border border-white/20 flex items-center justify-center transition-[opacity,transform] duration-200 ease-out opacity-0 pointer-events-none translate-y-3 scale-90 active:scale-90 cursor-pointer"
+      >
+        <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5" />
+      </button>
 
       {/* =========================================================
           CUSTOM SHADOWINGKHMER CONFIRMATION MODAL (DELETE / ACTION)

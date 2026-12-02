@@ -14,6 +14,8 @@ import {
   Play,
   ArrowRight,
   Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useAppContext } from '../reducer/appReducer.js';
 import {
@@ -21,6 +23,14 @@ import {
   getEffectiveSentenceWindow,
   findActiveWordState,
 } from '../utils/subtitleTiming.js';
+
+function maskTranscriptText(text) {
+  return String(text || '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.replace(/[a-zA-Z0-9]/g, '•'))
+    .join(' ');
+}
 
 // Memoized row: only the 2 rows whose active/completed/khmer state changes re-render (30x faster transcript!)
 const TranscriptRow = memo(function TranscriptRow({
@@ -30,6 +40,7 @@ const TranscriptRow = memo(function TranscriptRow({
   isPlaying,
   isKhmerShown,
   isCompleted,
+  isDictationMasked,
   activeSentenceRef,
   playbackListenersRef,
   playbackClockRef,
@@ -167,19 +178,27 @@ const TranscriptRow = memo(function TranscriptRow({
             : 'border-l-[3px] border-l-transparent hover:bg-slate-50/90'
         }`}
       >
-      {/* Circular Number / Live Equalizer / Emerald Check Badge */}
+      {/* Circular Number / Lock / Live Equalizer / Emerald Check Badge */}
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           handlersRef.current.onToggleComplete(sentence.sentence_index);
         }}
-        title={isCompleted ? 'Marked as practiced' : 'Mark as practiced'}
+        title={
+          isDictationMasked
+            ? 'Hidden for Dictation practice'
+            : isCompleted
+            ? 'Marked as practiced'
+            : 'Mark as practiced'
+        }
         className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-all cursor-pointer ${
           isActive
             ? 'bg-[#2563EB] text-white shadow-sm'
             : isCompleted
             ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
+            : isDictationMasked
+            ? 'bg-amber-50/80 border border-amber-200/80 text-amber-600'
             : 'bg-white border border-slate-200 text-slate-500 group-hover:border-blue-300 group-hover:text-[#2563EB]'
         }`}
       >
@@ -197,42 +216,54 @@ const TranscriptRow = memo(function TranscriptRow({
           </span>
         ) : isCompleted && !isActive ? (
           <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+        ) : isDictationMasked && sentence.sentence_index > 5 ? (
+          <Lock className="w-3 h-3" />
         ) : (
           sentence.sentence_index
         )}
       </button>
 
-      {/* Sentence English (with 60fps Live Word Highlight on Active Row) + Optional Khmer */}
+      {/* Sentence English (Masked dots during Dictation, or 60fps Live Word Highlight during Shadowing) + Optional Khmer */}
       <div className="flex-1 min-w-0 pt-0.5">
-        <div
-          className={`text-[13px] sm:text-sm leading-relaxed flex flex-wrap gap-x-1 ${
-            isActive
-              ? 'font-semibold text-slate-900'
-              : isCompleted
-              ? 'font-medium text-slate-500'
-              : 'font-medium text-slate-800'
-          }`}
-        >
-          {words.map((word, wIdx) => (
-            <span
-              key={wIdx}
-              ref={
-                isActive
-                  ? (el) => {
-                      wordNodeRefs.current[wIdx] = el;
-                    }
-                  : undefined
-              }
-              onClick={(e) => handlersRef.current.onWordClick(e, word, sentence)}
-              className={`${
-                isActive ? 'transcript-word ' : ''
-              }hover:bg-blue-100/80 hover:text-[#2563EB] rounded px-0.5 transition-colors cursor-pointer`}
-              title="Click to pronounce or save word"
-            >
-              {word}
-            </span>
-          ))}
-        </div>
+        {isDictationMasked ? (
+          <div
+            className={`text-[13px] sm:text-sm leading-relaxed tracking-wide select-none ${
+              isActive ? 'font-bold text-slate-900' : 'font-semibold text-slate-500'
+            }`}
+          >
+            {maskTranscriptText(sentence.english_text)}
+          </div>
+        ) : (
+          <div
+            className={`text-[13px] sm:text-sm leading-relaxed flex flex-wrap gap-x-1 ${
+              isActive
+                ? 'font-semibold text-slate-900'
+                : isCompleted
+                ? 'font-medium text-slate-500'
+                : 'font-medium text-slate-800'
+            }`}
+          >
+            {words.map((word, wIdx) => (
+              <span
+                key={wIdx}
+                ref={
+                  isActive
+                    ? (el) => {
+                        wordNodeRefs.current[wIdx] = el;
+                      }
+                    : undefined
+                }
+                onClick={(e) => handlersRef.current.onWordClick(e, word, sentence)}
+                className={`${
+                  isActive ? 'transcript-word ' : ''
+                }hover:bg-blue-100/80 hover:text-[#2563EB] rounded px-0.5 transition-colors cursor-pointer`}
+                title="Click to pronounce or save word"
+              >
+                {word}
+              </span>
+            ))}
+          </div>
+        )}
 
         {isKhmerShown && sentence.khmer_text && (
           <div className="khmer-pill mt-2 px-2.5 py-1.5 rounded-xl bg-amber-50/75 border border-amber-200/60 text-slate-700 text-xs khmer-text leading-relaxed">
@@ -286,6 +317,7 @@ const TranscriptRow = memo(function TranscriptRow({
   prev.isActive === next.isActive &&
   prev.isKhmerShown === next.isKhmerShown &&
   prev.isCompleted === next.isCompleted &&
+  prev.isDictationMasked === next.isDictationMasked &&
   (!next.isActive || prev.isPlaying === next.isPlaying) &&
   (!next.isActive || prev.nextSentence === next.nextSentence)
 );
@@ -317,10 +349,14 @@ function ShadowingRightPanel({
     completedSentencesMap,
     sentenceSearchQuery,
     selectedWordPopup,
+    practiceMode,
+    dictation,
     shadowing,
   } = state;
 
   const { rightTab, isPlaying } = shadowing;
+  const isDictationMode = practiceMode === 'dictation';
+  const isTranscriptMasked = isDictationMode && !dictation?.revealTranscript;
   const completedCount = Object.values(completedSentencesMap).filter(Boolean).length;
 
   const otherVideos = (library?.lessons || []).filter(
@@ -413,19 +449,46 @@ function ShadowingRightPanel({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'TOGGLE_ALL_KHMER' })}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer khmer-text ${
-                showAllKhmer
-                  ? 'bg-blue-50 text-[#2563EB] border-blue-200'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-              }`}
-              title="Show or hide Khmer translations inside the transcript list"
-            >
-              <Languages className="w-3.5 h-3.5" />
-              <span>{showAllKhmer ? 'លាក់ខ្មែរ' : 'បង្ហាញខ្មែរ'}</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              {isDictationMode && (
+                <button
+                  type="button"
+                  onClick={() => dispatch({ type: 'DICTATION_TOGGLE_TRANSCRIPT_REVEAL' })}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer ${
+                    !isTranscriptMasked
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                  title={isTranscriptMasked ? 'Reveal transcript text' : 'Mask transcript dots'}
+                >
+                  {isTranscriptMasked ? (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Reveal</span>
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>Hide Dots</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'TOGGLE_ALL_KHMER' })}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer khmer-text ${
+                  showAllKhmer
+                    ? 'bg-blue-50 text-[#2563EB] border-blue-200'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                }`}
+                title="Show or hide Khmer translations inside the transcript list"
+              >
+                <Languages className="w-3.5 h-3.5" />
+                <span>{showAllKhmer ? 'លាក់ខ្មែរ' : 'បង្ហាញខ្មែរ'}</span>
+              </button>
+            </div>
           </div>
 
           {/* Lightbulb Tip + Inline Search Pill (Matches Image 1 rounded callout box) */}
@@ -438,7 +501,11 @@ function ShadowingRightPanel({
               )}
               <input
                 type="text"
-                placeholder="Click any sentence to jump · search English or Khmer..."
+                placeholder={
+                  isDictationMode
+                    ? 'Click any masked sentence to practice dictation on that clip...'
+                    : 'Click any sentence to jump · search English or Khmer...'
+                }
                 value={sentenceSearchQuery}
                 onChange={(e) =>
                   dispatch({ type: 'SET_SENTENCE_SEARCH', payload: e.target.value })
@@ -542,6 +609,7 @@ function ShadowingRightPanel({
                 isPlaying={isPlaying}
                 isKhmerShown={!!visibleKhmerMap[s.sentence_index]}
                 isCompleted={!!completedSentencesMap[s.sentence_index]}
+                isDictationMasked={isTranscriptMasked && !completedSentencesMap[s.sentence_index]}
                 activeSentenceRef={activeSentenceRef}
                 playbackListenersRef={playbackListenersRef}
                 playbackClockRef={playbackClockRef}

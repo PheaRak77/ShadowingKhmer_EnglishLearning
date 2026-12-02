@@ -1,4 +1,4 @@
-// Student English Level, XP, Streak & Badge Engine for ShadowingKhmer
+// Student English Level, XP, Streak, 30-Day Skill Heatmap & Badge Engine for ShadowingKhmer
 
 export const ENGLISH_LEVELS = [
   {
@@ -69,16 +69,42 @@ export const ENGLISH_LEVELS = [
   },
 ];
 
+const SKILL_DEFS = [
+  { id: 'shadowing', label: 'Shadowing', labelKm: 'ហាត់និយាយតាម' },
+  { id: 'dictation', label: 'Dictation', labelKm: 'ស្តាប់និងសរសេរ' },
+  { id: 'vocabulary', label: 'Vocabulary', labelKm: 'ពាក្យសព្ទ' },
+  { id: 'grammar', label: 'Grammar', labelKm: 'វេយ្យាករណ៍' },
+];
+
+function formatDateKey(dt) {
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(
+    dt.getDate()
+  ).padStart(2, '0')}`;
+}
+
 function getTodayKey() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return formatDateKey(new Date());
 }
 
 function progressStorageKey(userId) {
   return `sk_progress_v1_${userId || 'guest'}`;
+}
+
+function sanitizeSkillDays(rawSkillDays) {
+  const result = {};
+  for (const def of SKILL_DEFS) {
+    const src = rawSkillDays?.[def.id];
+    const cleanMap = {};
+    if (src && typeof src === 'object') {
+      for (const [k, v] of Object.entries(src)) {
+        if (typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && Number(v) > 0) {
+          cleanMap[k] = Number(v);
+        }
+      }
+    }
+    result[def.id] = cleanMap;
+  }
+  return result;
 }
 
 export function loadStoredProgress(userId) {
@@ -88,9 +114,10 @@ export function loadStoredProgress(userId) {
     const activeDates = Array.isArray(raw?.activeDates)
       ? Array.from(new Set(raw.activeDates.filter((d) => typeof d === 'string')))
       : [];
-    return { bonusXp, activeDates };
+    const skillDays = sanitizeSkillDays(raw?.skillDays);
+    return { bonusXp, activeDates, skillDays };
   } catch {
-    return { bonusXp: 0, activeDates: [] };
+    return { bonusXp: 0, activeDates: [], skillDays: sanitizeSkillDays({}) };
   }
 }
 
@@ -100,12 +127,21 @@ export function saveStoredProgress(userId, next) {
   } catch {}
 }
 
-export function addActivityXp(currentStats, userId, xpDelta = 0) {
+export function addActivityXp(currentStats, userId, xpDelta = 0, skillId = null) {
   const today = getTodayKey();
   const prevDates = Array.isArray(currentStats?.activeDates) ? currentStats.activeDates : [];
   const activeDates = prevDates.includes(today) ? prevDates : [...prevDates, today];
   const bonusXp = Math.max(0, Number(currentStats?.bonusXp || 0) + Math.max(0, Number(xpDelta || 0)));
-  const updated = { bonusXp, activeDates };
+
+  const nextSkillDays = sanitizeSkillDays(currentStats?.skillDays);
+  if (skillId && nextSkillDays[skillId]) {
+    nextSkillDays[skillId] = {
+      ...nextSkillDays[skillId],
+      [today]: (nextSkillDays[skillId][today] || 0) + 1,
+    };
+  }
+
+  const updated = { bonusXp, activeDates, skillDays: nextSkillDays };
   saveStoredProgress(userId, updated);
   return updated;
 }
@@ -114,22 +150,26 @@ export function computeDayStreak(activeDates = []) {
   if (!Array.isArray(activeDates) || activeDates.length === 0) return 0;
   const dateSet = new Set(activeDates);
   const cursor = new Date();
-  const format = (dt) =>
-    `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(
-      dt.getDate()
-    ).padStart(2, '0')}`;
 
-  if (!dateSet.has(format(cursor))) {
+  if (!dateSet.has(formatDateKey(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
-    if (!dateSet.has(format(cursor))) return 0;
+    if (!dateSet.has(formatDateKey(cursor))) return 0;
   }
 
   let streak = 0;
-  while (dateSet.has(format(cursor))) {
+  while (dateSet.has(formatDateKey(cursor))) {
     streak += 1;
     cursor.setDate(cursor.getDate() - 1);
   }
   return streak;
+}
+
+function getIntensityLevel(count) {
+  if (!count || count <= 0) return 0;
+  if (count === 1) return 1;
+  if (count <= 3) return 2;
+  if (count <= 6) return 3;
+  return 4;
 }
 
 export function computeStudentProgressSummary({
@@ -139,7 +179,7 @@ export function computeStudentProgressSummary({
   allSavedVocabulary = [],
   grammarCompletedIds = [],
   completedSentencesMap = {},
-  progressStats = { bonusXp: 0, activeDates: [] },
+  progressStats = { bonusXp: 0, activeDates: [], skillDays: {} },
 }) {
   const practicedFromHistory = (history || []).reduce(
     (sum, item) => sum + Math.max(0, Number(item?.practiced_sentences || 0)),
@@ -160,23 +200,82 @@ export function computeStudentProgressSummary({
 
   const totalXp = Math.max(baselineXp, Number(progressStats?.bonusXp || 0));
 
-  // Merge active dates from study history + local activity tracking
+  // Merge active dates & skill counts from history + saved vocab + grammar + local activity
   const dateSet = new Set(progressStats?.activeDates || []);
+  const skillDays = sanitizeSkillDays(progressStats?.skillDays);
+
   for (const h of history || []) {
     if (h?.last_studied_at) {
       const dt = new Date(h.last_studied_at);
       if (!Number.isNaN(dt.getTime())) {
-        dateSet.add(
-          `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(
-            dt.getDate()
-          ).padStart(2, '0')}`
-        );
+        const key = formatDateKey(dt);
+        dateSet.add(key);
+        const practiced = Math.max(1, Number(h.practiced_sentences || 1));
+        skillDays.shadowing[key] = Math.max(skillDays.shadowing[key] || 0, practiced);
       }
     }
   }
+
+  for (const v of allSavedVocabulary || []) {
+    const rawDate = v?.created_at || v?.next_review;
+    if (rawDate) {
+      const dt = new Date(rawDate);
+      if (!Number.isNaN(dt.getTime())) {
+        const key = formatDateKey(dt);
+        dateSet.add(key);
+        skillDays.vocabulary[key] = (skillDays.vocabulary[key] || 0) + 1;
+      }
+    }
+  }
+
+  // If the student completed grammar lessons previously before per-day tracking existed, reflect today lightly
+  if (grammarDoneCount > 0 && Object.keys(skillDays.grammar).length === 0) {
+    const todayKey = getTodayKey();
+    skillDays.grammar[todayKey] = grammarDoneCount;
+    dateSet.add(todayKey);
+  }
+
   const activeDates = Array.from(dateSet);
   const activeDays = activeDates.length;
   const dayStreak = computeDayStreak(activeDates);
+
+  // Build 30-day rolling calendar window (oldest -> Today)
+  const calendarDays = [];
+  const todayDate = new Date();
+  for (let offset = 29; offset >= 0; offset--) {
+    const d = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - offset);
+    calendarDays.push({
+      dateKey: formatDateKey(d),
+      label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+    });
+  }
+
+  const skillRows = SKILL_DEFS.map((def) => {
+    const countsMap = skillDays[def.id] || {};
+    let activeDaysIn30 = 0;
+    const cells = calendarDays.map((day) => {
+      const count = countsMap[day.dateKey] || 0;
+      if (count > 0) activeDaysIn30 += 1;
+      return {
+        dateKey: day.dateKey,
+        label: day.label,
+        count,
+        level: getIntensityLevel(count),
+      };
+    });
+    return {
+      id: def.id,
+      label: def.label,
+      labelKm: def.labelKm,
+      activeDaysCount: activeDaysIn30,
+      cells,
+    };
+  });
+
+  const leastPractised = skillRows.reduce(
+    (lowest, row) => (row.activeDaysCount < lowest.activeDaysCount ? row : lowest),
+    skillRows[0]
+  );
 
   // Resolve current English Level tier
   let levelObj = ENGLISH_LEVELS[0];
@@ -280,5 +379,8 @@ export function computeStudentProgressSummary({
     grammarDoneCount,
     lessonsStudiedCount,
     memberSince,
+    skillRows,
+    rangeStartLabel: calendarDays[0]?.label || '',
+    leastPractised,
   };
 }
