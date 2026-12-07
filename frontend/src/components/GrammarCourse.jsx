@@ -981,7 +981,7 @@ export default function GrammarCourse({ onSpeak }) {
           </div>
 
           {/* 4. Compact Horizontal Stage Jump Pills on Mobile/Tablet (< lg) */}
-          <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar -mx-0.5 px-0.5 pb-0.5">
+          <div className="flex lg:hidden items-center gap-1.5 touch-scroll-x -mx-0.5 px-0.5 pb-0.5">
             <button
               type="button"
               onClick={() => dispatch({ type: 'GRAMMAR_COURSE_SET_STAGE', payload: 'ALL' })}

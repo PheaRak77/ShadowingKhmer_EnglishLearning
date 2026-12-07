@@ -22,6 +22,7 @@ html {
   overflow-x: clip;
   width: 100%;
   scroll-behavior: smooth;
+  touch-action: pan-y;
 }
 
 html.dark {
@@ -45,6 +46,7 @@ body {
   font-family: 'Poppins', 'Noto Sans Khmer', system-ui, sans-serif;
   overflow-x: clip;
   width: 100%;
+  -webkit-overflow-scrolling: touch;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeSpeed;
@@ -73,14 +75,32 @@ html.theme-fade main {
   transition: background-color 200ms ease-out, color 200ms ease-out, border-color 200ms ease-out;
 }
 
-/* GPU scroll performance helpers (avoid permanent will-change on idle cards so scrolling stays 60fps!) */
+/* GPU scroll performance helpers (match actual card heights so mobile scrollbar never jumps!) */
 .card-perf {
   content-visibility: auto;
-  contain-intrinsic-size: 270px;
+  contain-intrinsic-size: auto 190px;
+  touch-action: manipulation;
+}
+
+@media (min-width: 640px) {
+  .card-perf {
+    contain-intrinsic-size: auto 265px;
+  }
 }
 
 .row-perf {
   contain: layout style;
+  touch-action: pan-y;
+}
+
+/* On touch-only phones/tablets, avoid sticky card lift animations during rapid finger swipes */
+@media (hover: none) and (pointer: coarse) {
+  .card-perf:hover {
+    transform: none !important;
+  }
+  .card-perf:active {
+    transform: scale(0.985) !important;
+  }
 }
 
 /* =========================================================
@@ -733,7 +753,26 @@ a,
 .smooth-scroll {
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: auto;
+}
+
+.touch-scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+  touch-action: pan-x pan-y;
+  scroll-snap-type: x proximity;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.touch-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+
+.touch-scroll-x > * {
+  scroll-snap-align: start;
 }
 
 .smooth-scroll::-webkit-scrollbar {
@@ -754,10 +793,18 @@ a,
   background: rgba(135, 134, 127, 0.52);
 }
 
-/* Transcript container uses custom 60fps JS cubic-out glide (no CSS scroll-behavior fighting rAF!) */
+/* Transcript container uses custom 60fps JS cubic-out glide (seamless handoff on mobile, contained on desktop) */
 .transcript-scroll {
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
+}
+
+@media (min-width: 1024px) {
+  .smooth-scroll,
+  .transcript-scroll {
+    overscroll-behavior: contain;
+  }
 }
 
 .transcript-scroll::-webkit-scrollbar {

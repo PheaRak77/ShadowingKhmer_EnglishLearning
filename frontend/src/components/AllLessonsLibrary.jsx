@@ -276,7 +276,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
             </div>
 
             {/* CEFR Level Filter Pills (Silky touch-scroll on small phones, zero page overflow) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto pb-0.5 sm:pb-0">
+            <div className="flex items-center gap-1.5 touch-scroll-x w-full sm:w-auto pb-0.5 sm:pb-0">
               {LEVELS.map((lvl) => (
                 <button
                   key={lvl}
@@ -413,7 +413,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                     {level}
                   </span>
 
-                  <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-black/65 backdrop-blur-sm text-amber-300 leading-tight tabular-nums">
+                  <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-slate-950/75 sm:bg-black/65 sm:backdrop-blur-sm text-amber-300 leading-tight tabular-nums">
                     <Flame className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-amber-400 text-amber-400 shrink-0" />
                     <span>{lesson.view_count || 0}</span>
                   </span>
@@ -424,14 +424,14 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                     </div>
                   </div>
 
-                  <span className="absolute bottom-1.5 left-1.5 sm:bottom-2.5 sm:left-2.5 inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full sm:rounded-lg text-[10px] sm:text-[11px] font-semibold bg-black/70 backdrop-blur-sm text-white leading-tight">
+                  <span className="absolute bottom-1.5 left-1.5 sm:bottom-2.5 sm:left-2.5 inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full sm:rounded-lg text-[10px] sm:text-[11px] font-semibold bg-slate-950/80 sm:bg-black/70 sm:backdrop-blur-sm text-white leading-tight">
                     <ListVideo className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-blue-300 shrink-0" />
                     <span>{sentenceCount} sentences</span>
                   </span>
 
                   {studiedInfo && (
                     <span
-                      className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full sm:rounded-lg text-[10px] font-bold bg-emerald-600/90 backdrop-blur-sm text-white leading-tight"
+                      className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full sm:rounded-lg text-[10px] font-bold bg-emerald-600/95 sm:bg-emerald-600/90 sm:backdrop-blur-sm text-white leading-tight"
                       title="Studied"
                     >
                       <CheckCircle2 className="w-3 h-3 shrink-0" />

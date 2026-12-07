@@ -396,7 +396,7 @@ function ShadowingRightPanel({
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
       {/* Top 3 Reference Pill Tabs: Transcript | Same lesson | More videos to practice */}
-      <div className="px-3.5 sm:px-4 pt-3.5 pb-3 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto">
+      <div className="px-3.5 sm:px-4 pt-3.5 pb-3 border-b border-slate-100 flex items-center gap-1.5 touch-scroll-x">
         {[
           { id: 'transcript', label: 'Transcript' },
           { id: 'same_lesson', label: 'Same lesson' },
@@ -598,7 +598,7 @@ function ShadowingRightPanel({
           <div
             onWheel={handleManualUserScroll}
             onTouchStart={handleManualUserScroll}
-            className="divide-y divide-slate-100 max-h-[540px] lg:max-h-[610px] overflow-y-auto transcript-scroll border-t border-slate-100"
+            className="divide-y divide-slate-100 max-h-[380px] sm:max-h-[460px] lg:max-h-[610px] overflow-y-auto transcript-scroll border-t border-slate-100"
           >
             {filteredSentences.map((s) => (
               <TranscriptRow
@@ -634,7 +634,7 @@ function ShadowingRightPanel({
           TAB 2: SAME LESSON (Quick Practice Modes + Vocab Preview)
       ========================================================= */}
       {rightTab === 'same_lesson' && (
-        <div className="p-4 space-y-3.5 max-h-[660px] overflow-y-auto smooth-scroll">
+        <div className="p-4 space-y-3.5 lg:max-h-[660px] lg:overflow-y-auto smooth-scroll">
           <div>
             <h3 className="text-sm font-bold text-slate-900">
               Practice this lesson another way
@@ -755,7 +755,7 @@ function ShadowingRightPanel({
           TAB 3: MORE VIDEOS TO PRACTICE (Curated Library Switcher)
       ========================================================= */}
       {rightTab === 'more_videos' && (
-        <div className="p-4 space-y-3 max-h-[660px] overflow-y-auto smooth-scroll">
+        <div className="p-4 space-y-3 lg:max-h-[660px] lg:overflow-y-auto smooth-scroll">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-slate-900">More videos to practice</h3>

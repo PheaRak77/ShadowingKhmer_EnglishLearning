@@ -295,7 +295,7 @@ export default function StudentProgress({ onStartShadowing, onOpenGrammar, onOpe
           <span className="text-xs font-semibold text-slate-400">Last 30 days</span>
         </div>
 
-        <div className="overflow-x-auto no-scrollbar pb-1">
+        <div className="touch-scroll-x pb-1">
           <div className="min-w-[520px] space-y-2.5">
             {summary.skillRows.map((row) => {
               const meta = SKILL_ICON_META[row.id] || SKILL_ICON_META.shadowing;

@@ -520,23 +520,49 @@ export default function App() {
 
   const vocabEnrichedLessonIdsRef = useRef(new Set());
   const scrollTopBtnRef = useRef(null);
+  const scrollProgressBarRef = useRef(null);
 
-  // Zero-rerender GPU scroll-to-top button visibility toggle across all devices
+  // Zero-rerender 60fps GPU scroll-progress bar & floating Back-to-Top pill across mobile, tablet & desktop
   useEffect(() => {
-    const updateScrollBtn = () => {
+    let rafId = null;
+    const applyScrollUi = () => {
+      rafId = null;
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const docHeight =
+        document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const progress = docHeight > 0 ? Math.min(1, Math.max(0, scrollY / docHeight)) : 0;
+
+      const bar = scrollProgressBarRef.current;
+      if (bar) {
+        bar.style.transform = `scaleX(${progress})`;
+        bar.style.opacity = scrollY > 12 ? '1' : '0';
+      }
+
       const btn = scrollTopBtnRef.current;
-      if (!btn) return;
-      if (window.scrollY > 320) {
-        btn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-3', 'scale-90');
-        btn.classList.add('opacity-100', 'translate-y-0', 'scale-100');
-      } else {
-        btn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3', 'scale-90');
-        btn.classList.remove('opacity-100', 'translate-y-0', 'scale-100');
+      if (btn) {
+        if (scrollY > 300) {
+          btn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4', 'scale-90');
+          btn.classList.add('opacity-100', 'translate-y-0', 'scale-100');
+        } else {
+          btn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4', 'scale-90');
+          btn.classList.remove('opacity-100', 'translate-y-0', 'scale-100');
+        }
       }
     };
-    window.addEventListener('scroll', updateScrollBtn, { passive: true });
-    updateScrollBtn();
-    return () => window.removeEventListener('scroll', updateScrollBtn);
+
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(applyScrollUi);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    applyScrollUi();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Automatically expand video lessons with fewer than 20 vocabulary words using the video's transcript
@@ -1769,10 +1795,18 @@ export default function App() {
       {/* =========================================================
           CLAUDE-INSPIRED ULTRA-CLEAN ORGANIZED NAVIGATION BAR
       ========================================================= */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/70 [transform:translateZ(0)]">
-        {(loadingLesson || library?.loading) && (
-          <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue-100 overflow-hidden">
+      <header className="sticky top-0 z-30 bg-white/95 sm:bg-white/90 sm:backdrop-blur-md border-b border-slate-200/70 [transform:translateZ(0)]">
+        {loadingLesson || library?.loading ? (
+          <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue-100 overflow-hidden pointer-events-none">
             <div className="h-full w-1/2 bg-gradient-to-r from-blue-400 via-[#2563EB] to-indigo-500 animate-indeterminate" />
+          </div>
+        ) : (
+          <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] overflow-hidden">
+            <div
+              ref={scrollProgressBarRef}
+              className="h-full w-full origin-left bg-gradient-to-r from-[#2563EB] via-amber-400 to-[#2563EB] transition-opacity duration-200 will-change-transform"
+              style={{ transform: 'scaleX(0)', opacity: 0 }}
+            />
           </div>
         )}
         <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6 h-14 sm:h-[60px] flex items-center justify-between gap-3">
@@ -2608,7 +2642,7 @@ export default function App() {
 
               {/* Center: Segmented Practice Mode Pill Bar */}
               <div className="order-3 sm:order-2 w-full sm:w-auto flex justify-center">
-                <div className="inline-flex items-center gap-0.5 p-1 rounded-full bg-white border border-slate-200/90 shadow-sm overflow-x-auto no-scrollbar max-w-full">
+                <div className="inline-flex items-center gap-0.5 p-1 rounded-full bg-white border border-slate-200/90 shadow-sm touch-scroll-x max-w-full">
                   {[
                     { id: 'lesson', label: 'Shadowing', icon: Mic, iconColor: 'text-sky-600' },
                     { id: 'dictation', label: 'Dictation', icon: Keyboard, iconColor: 'text-amber-500' },
@@ -3102,7 +3136,7 @@ export default function App() {
                         </div>
                       </div>
                     ) : (
-                      <div className="space-y-3 max-h-[600px] overflow-y-auto smooth-scroll pr-1">
+                      <div className="space-y-3 lg:max-h-[600px] lg:overflow-y-auto smooth-scroll lg:pr-1">
                         {displayedVocabList.map((item, idx) => (
                           <div
                             key={item.id || idx}
@@ -3205,7 +3239,7 @@ export default function App() {
                       ))}
                     </div>
 
-                    <div className="space-y-4 max-h-[460px] overflow-y-auto smooth-scroll pr-1">
+                    <div className="space-y-4 lg:max-h-[480px] lg:overflow-y-auto smooth-scroll lg:pr-1">
                       {filteredGrammarPoints.map((g, idx) => (
                         <div
                           key={g.id || idx}
@@ -3310,7 +3344,7 @@ export default function App() {
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         aria-label="Scroll back to top"
         title="Back to top"
-        className="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#2563EB] hover:bg-blue-700 text-white shadow-lg border border-white/20 flex items-center justify-center transition-[opacity,transform] duration-200 ease-out opacity-0 pointer-events-none translate-y-3 scale-90 active:scale-90 cursor-pointer"
+        className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#2563EB] hover:bg-blue-700 text-white shadow-lg border border-white/25 flex items-center justify-center transition-[opacity,transform] duration-200 ease-out opacity-0 pointer-events-none translate-y-4 scale-90 active:scale-90 cursor-pointer will-change-transform"
       >
         <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5" />
       </button>
