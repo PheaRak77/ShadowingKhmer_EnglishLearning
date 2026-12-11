@@ -1038,7 +1038,7 @@ html.dark .transcript-word[data-play-state='active'] {
 
 .apple-card-perf {
   content-visibility: auto;
-  contain-intrinsic-size: auto 350px;
+  contain-intrinsic-size: auto 235px;
   touch-action: manipulation;
 }
 
