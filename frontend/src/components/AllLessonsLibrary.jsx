@@ -391,19 +391,13 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
             const studiedPct =
               sentenceCount > 0 ? Math.min(100, Math.round((practicedCount / sentenceCount) * 100)) : 0;
             const isAboveFold = cardIndex < 4;
-            // Alternate Apple Obsidian Cinema showcase tiles (e.g. Watch Series 12 black card next to light studio cards)
-            const isCinemaTile = cardIndex % 4 === 1;
 
             return (
               <div
                 key={`${activeTab}-${lesson.id}`}
                 onClick={() => onOpenLesson(lesson)}
                 onMouseEnter={() => onPrefetchLesson?.(lesson)}
-                className={`apple-card-perf group relative rounded-3xl border shadow-sm hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.985] transition-[transform,box-shadow,border-color] duration-200 ease-out overflow-hidden cursor-pointer flex flex-col justify-between min-w-0 px-5 pt-6 pb-5 sm:px-8 sm:pt-8 sm:pb-7 ${
-                  isCinemaTile
-                    ? 'apple-cinema-tile'
-                    : 'bg-white border-slate-200/90 hover:border-blue-200'
-                }`}
+                className="apple-card-perf group relative rounded-3xl border bg-white border-slate-200/90 hover:border-blue-200 shadow-sm hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.985] transition-[transform,box-shadow,border-color] duration-200 ease-out overflow-hidden cursor-pointer flex flex-col justify-between min-w-0 px-5 pt-6 pb-5 sm:px-8 sm:pt-8 sm:pb-7"
               >
                 {/* Subtle Admin Edit / Delete Corner Controls */}
                 {isAdmin && (
@@ -417,11 +411,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                         e.stopPropagation();
                         dispatch({ type: 'ADMIN_OPEN_LESSON_EDIT', payload: lesson });
                       }}
-                      className={`p-1.5 rounded-full transition-colors cursor-pointer ${
-                        isCinemaTile
-                          ? 'text-white/60 hover:text-white hover:bg-white/10'
-                          : 'text-slate-400 hover:text-[#2563EB] hover:bg-blue-50'
-                      }`}
+                      className="p-1.5 rounded-full transition-colors cursor-pointer text-slate-400 hover:text-[#2563EB] hover:bg-blue-50"
                       title="Edit lesson title, level, or tags"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -429,11 +419,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                     <button
                       type="button"
                       onClick={(e) => handleAdminDeleteLesson(e, lesson)}
-                      className={`p-1.5 rounded-full transition-colors cursor-pointer ${
-                        isCinemaTile
-                          ? 'text-white/60 hover:text-rose-400 hover:bg-white/10'
-                          : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
-                      }`}
+                      className="p-1.5 rounded-full transition-colors cursor-pointer text-slate-400 hover:text-rose-600 hover:bg-rose-50"
                       title="Delete lesson"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -450,7 +436,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                     >
                       {level}
                     </span>
-                    <span className="apple-tile-eyebrow text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 truncate max-w-[190px]">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 truncate max-w-[190px]">
                       {primaryTag}
                     </span>
                     {studiedInfo && (
@@ -462,12 +448,12 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                   </div>
 
                   {/* Bold Apple-Style Centered Headline */}
-                  <h3 className="apple-tile-title text-lg sm:text-[22px] font-extrabold text-slate-900 leading-snug tracking-tight line-clamp-2 group-hover:text-[#2563EB] transition-colors">
+                  <h3 className="text-lg sm:text-[22px] font-extrabold text-slate-900 leading-snug tracking-tight line-clamp-2 group-hover:text-[#2563EB] transition-colors">
                     {lesson.title}
                   </h3>
 
                   {/* Clean Concise 1-Line Subtitle */}
-                  <p className="apple-tile-sub text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed tabular-nums inline-flex items-center justify-center flex-wrap gap-x-1.5 gap-y-0.5">
+                  <p className="text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed tabular-nums inline-flex items-center justify-center flex-wrap gap-x-1.5 gap-y-0.5">
                     <span>🇺🇸 {sentenceCount} sentences</span>
                     <span className="opacity-45">·</span>
                     <span className="inline-flex items-center gap-1">
@@ -491,13 +477,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                       <Play className="w-3 h-3 fill-current" />
                       <span>{studiedInfo ? 'Continue' : 'Learn more'}</span>
                     </span>
-                    <span
-                      className={`apple-secondary-pill inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full border text-xs font-bold transition-colors ${
-                        isCinemaTile
-                          ? ''
-                          : 'border-[#2563EB]/45 text-[#2563EB] bg-blue-50/40 group-hover:bg-blue-50'
-                      }`}
-                    >
+                    <span className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full border text-xs font-bold transition-colors border-[#2563EB]/45 text-[#2563EB] bg-blue-50/40 group-hover:bg-blue-50">
                       <span>{activeTab === 'history' ? formatRelativeTime(studiedInfo?.last_studied_at) : 'Start video'}</span>
                     </span>
                   </div>
@@ -505,11 +485,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
 
                 {/* BOTTOM BLOCK: Centered Floating 16:9 Video Hardware/Artwork Stage */}
                 <div className="w-full max-w-[430px] mx-auto mt-auto">
-                  <div
-                    className={`relative aspect-video rounded-2xl overflow-hidden bg-slate-900 shadow-lg ring-1 ${
-                      isCinemaTile ? 'ring-white/15 shadow-black/60' : 'ring-black/5 shadow-slate-900/15'
-                    }`}
-                  >
+                  <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 shadow-lg shadow-slate-900/15 ring-1 ring-black/5 dark:ring-white/10">
                     <img
                       src={`https://i.ytimg.com/vi/${lesson.video_id}/mqdefault.jpg`}
                       alt={lesson.title}
