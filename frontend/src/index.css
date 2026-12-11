@@ -1037,6 +1037,56 @@ html.dark .transcript-word[data-play-state='active'] {
 }
 
 /* Respect reduced motion accessibility preferences across all devices */
+/* Apple-inspired alternating Obsidian Cinema Video Showcase Tile (works identically in Light & Dark modes) */
+.apple-cinema-tile {
+  background: linear-gradient(180deg, #161617 0%, #0d0d0f 100%) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #faf9f5 !important;
+}
+
+.apple-cinema-tile .apple-tile-title {
+  color: #faf9f5 !important;
+}
+
+.apple-cinema-tile .apple-tile-sub {
+  color: rgba(245, 245, 247, 0.72) !important;
+}
+
+.apple-cinema-tile .apple-tile-eyebrow {
+  color: rgba(245, 245, 247, 0.78) !important;
+}
+
+.apple-cinema-tile .apple-secondary-pill {
+  border-color: rgba(232, 146, 117, 0.7) !important;
+  color: #f2ae96 !important;
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+.apple-cinema-tile .apple-secondary-pill:hover {
+  background-color: rgba(217, 119, 87, 0.2) !important;
+}
+
+.apple-card-perf {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 350px;
+  touch-action: manipulation;
+}
+
+@media (min-width: 768px) {
+  .apple-card-perf {
+    contain-intrinsic-size: auto 420px;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .apple-card-perf:hover {
+    transform: none !important;
+  }
+  .apple-card-perf:active {
+    transform: scale(0.985) !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;

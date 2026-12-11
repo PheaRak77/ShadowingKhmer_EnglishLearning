@@ -317,29 +317,32 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
         </div>
       </div>
 
-      {/* Video Cards Grid (2-column compact mobile grid · 12 videos per page) */}
-      <div ref={gridTopRef} className="scroll-mt-20 space-y-4 sm:space-y-5">
+      {/* Apple-Inspired 2-Column Editorial Video Showcase Grid (12 videos per page) */}
+      <div ref={gridTopRef} className="scroll-mt-20 space-y-5 sm:space-y-6">
       {loading && sourceList.length === 0 ? (
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
           {Array.from({ length: VIDEOS_PER_PAGE }).map((_, idx) => (
             <div
               key={idx}
-              className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm animate-pulse"
+              className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-7 shadow-sm animate-pulse space-y-4"
             >
-              <div className="relative aspect-video bg-slate-200/80 overflow-hidden">
-                <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
-              </div>
-              <div className="p-2.5 sm:p-3.5 space-y-2">
-                <div className="h-3.5 sm:h-4 bg-slate-200/90 rounded-lg w-5/6" />
-                <div className="flex gap-1.5 pt-0.5">
-                  <div className="h-4 sm:h-5 w-16 bg-slate-100 rounded-full" />
+              <div className="space-y-2.5 flex flex-col items-center">
+                <div className="h-4 w-28 bg-slate-200/90 rounded-full" />
+                <div className="h-6 w-3/4 bg-slate-200 rounded-xl" />
+                <div className="h-3.5 w-1/2 bg-slate-100 rounded-lg" />
+                <div className="flex gap-2 pt-1">
+                  <div className="h-8 w-24 bg-slate-200 rounded-full" />
+                  <div className="h-8 w-24 bg-slate-100 rounded-full" />
                 </div>
+              </div>
+              <div className="relative w-full max-w-[420px] mx-auto aspect-video rounded-2xl bg-slate-200/80 overflow-hidden">
+                <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
               </div>
             </div>
           ))}
         </div>
       ) : filteredCards.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-8 sm:p-12 text-center space-y-3">
+        <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 sm:p-12 text-center space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
             {activeTab === 'history' ? (
               <History className="w-6 h-6" />
@@ -363,7 +366,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
             <button
               type="button"
               onClick={() => dispatch({ type: 'LIBRARY_SET_TAB', payload: 'all' })}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
             >
               Browse All Lessons
             </button>
@@ -371,7 +374,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
         </div>
       ) : (
         <>
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
           {paginatedCards.map((lesson, cardIndex) => {
             const level = (lesson.cefr_level || 'A2').toUpperCase();
             const levelClass = LEVEL_BADGE_STYLES[level] || LEVEL_BADGE_STYLES.A2;
@@ -379,136 +382,158 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
               .split(',')
               .map((t) => t.trim())
               .filter(Boolean)
-              .slice(0, 3);
+              .slice(0, 2);
+            const primaryTag = tagsList[0] || 'Daily English';
             const studiedInfo =
               activeTab === 'history' ? lesson : historyById[lesson.id] || null;
             const sentenceCount = lesson.sentence_count || lesson.total_sentences || 0;
             const practicedCount = studiedInfo?.practiced_sentences || 0;
             const studiedPct =
               sentenceCount > 0 ? Math.min(100, Math.round((practicedCount / sentenceCount) * 100)) : 0;
-            const isAboveFold = cardIndex < 6;
+            const isAboveFold = cardIndex < 4;
+            // Alternate Apple Obsidian Cinema showcase tiles (e.g. Watch Series 12 black card next to light studio cards)
+            const isCinemaTile = cardIndex % 4 === 1;
 
             return (
               <div
                 key={`${activeTab}-${lesson.id}`}
                 onClick={() => onOpenLesson(lesson)}
                 onMouseEnter={() => onPrefetchLesson?.(lesson)}
-                className="card-perf group bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-blue-200 hover:-translate-y-0.5 active:scale-[0.985] transition-[transform,box-shadow,border-color] duration-150 ease-out overflow-hidden cursor-pointer flex flex-col min-w-0"
+                className={`apple-card-perf group relative rounded-3xl border shadow-sm hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.985] transition-[transform,box-shadow,border-color] duration-200 ease-out overflow-hidden cursor-pointer flex flex-col justify-between min-w-0 px-5 pt-6 pb-5 sm:px-8 sm:pt-8 sm:pb-7 ${
+                  isCinemaTile
+                    ? 'apple-cinema-tile'
+                    : 'bg-white border-slate-200/90 hover:border-blue-200'
+                }`}
               >
-                {/* Thumbnail Header with Compact Reference Overlays */}
-                <div className="relative aspect-video bg-slate-900 overflow-hidden">
-                  <img
-                    src={`https://i.ytimg.com/vi/${lesson.video_id}/mqdefault.jpg`}
-                    alt={lesson.title}
-                    loading={isAboveFold ? 'eager' : 'lazy'}
-                    fetchPriority={isAboveFold ? 'high' : 'auto'}
-                    decoding="async"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200 ease-out"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
-
-                  <span
-                    className={`absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold border shadow-sm leading-tight ${levelClass}`}
+                {/* Subtle Admin Edit / Delete Corner Controls */}
+                {isAdmin && (
+                  <div
+                    className="absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1"
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    {level}
-                  </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        dispatch({ type: 'ADMIN_OPEN_LESSON_EDIT', payload: lesson });
+                      }}
+                      className={`p-1.5 rounded-full transition-colors cursor-pointer ${
+                        isCinemaTile
+                          ? 'text-white/60 hover:text-white hover:bg-white/10'
+                          : 'text-slate-400 hover:text-[#2563EB] hover:bg-blue-50'
+                      }`}
+                      title="Edit lesson title, level, or tags"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleAdminDeleteLesson(e, lesson)}
+                      className={`p-1.5 rounded-full transition-colors cursor-pointer ${
+                        isCinemaTile
+                          ? 'text-white/60 hover:text-rose-400 hover:bg-white/10'
+                          : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+                      }`}
+                      title="Delete lesson"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
 
-                  <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-slate-950/75 sm:bg-black/65 sm:backdrop-blur-sm text-amber-300 leading-tight tabular-nums">
-                    <Flame className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-amber-400 text-amber-400 shrink-0" />
-                    <span>{lesson.view_count || 0}</span>
-                  </span>
-
-                  <div className="absolute inset-0 hidden sm:flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <div className="w-11 h-11 rounded-full bg-[#2563EB]/95 text-white flex items-center justify-center shadow-xl">
-                      <Play className="w-5 h-5 fill-white ml-0.5" />
-                    </div>
+                {/* TOP BLOCK: Apple Centered Editorial Hierarchy */}
+                <div className="text-center space-y-2 max-w-md mx-auto">
+                  {/* Centered Eyebrow (CEFR Level + Topic + Studied Badge) */}
+                  <div className="flex items-center justify-center flex-wrap gap-1.5">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border leading-tight ${levelClass}`}
+                    >
+                      {level}
+                    </span>
+                    <span className="apple-tile-eyebrow text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 truncate max-w-[190px]">
+                      {primaryTag}
+                    </span>
+                    {studiedInfo && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-700 leading-tight">
+                        <CheckCircle2 className="w-3 h-3 shrink-0" />
+                        <span>Studied</span>
+                      </span>
+                    )}
                   </div>
 
-                  <span className="absolute bottom-1.5 left-1.5 sm:bottom-2.5 sm:left-2.5 inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full sm:rounded-lg text-[10px] sm:text-[11px] font-semibold bg-slate-950/80 sm:bg-black/70 sm:backdrop-blur-sm text-white leading-tight">
-                    <ListVideo className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-blue-300 shrink-0" />
-                    <span>{sentenceCount} sentences</span>
-                  </span>
-
-                  {studiedInfo && (
-                    <span
-                      className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full sm:rounded-lg text-[10px] font-bold bg-emerald-600/95 sm:bg-emerald-600/90 sm:backdrop-blur-sm text-white leading-tight"
-                      title="Studied"
-                    >
-                      <CheckCircle2 className="w-3 h-3 shrink-0" />
-                      <span className="hidden sm:inline">Studied</span>
-                    </span>
-                  )}
-                </div>
-
-                {/* Compact Uniform Card Body */}
-                <div className="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-1.5 sm:gap-2.5 min-w-0">
-                  <h3 className="text-xs sm:text-[13.5px] font-bold text-slate-900 leading-snug truncate sm:whitespace-normal sm:line-clamp-2 group-hover:text-[#2563EB] transition-colors">
+                  {/* Bold Apple-Style Centered Headline */}
+                  <h3 className="apple-tile-title text-lg sm:text-[22px] font-extrabold text-slate-900 leading-snug tracking-tight line-clamp-2 group-hover:text-[#2563EB] transition-colors">
                     {lesson.title}
                   </h3>
 
-                  <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                    <div className="flex items-center justify-between gap-1.5 min-w-0">
-                      <div className="flex items-center sm:flex-wrap gap-1 sm:gap-1.5 min-w-0 overflow-hidden">
-                        <span className="text-xs leading-none shrink-0" aria-label="English">
-                          🇺🇸
+                  {/* Clean Concise 1-Line Subtitle */}
+                  <p className="apple-tile-sub text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed tabular-nums inline-flex items-center justify-center flex-wrap gap-x-1.5 gap-y-0.5">
+                    <span>🇺🇸 {sentenceCount} sentences</span>
+                    <span className="opacity-45">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-400 shrink-0" />
+                      <span>{lesson.view_count || 0} views</span>
+                    </span>
+                    {studiedInfo && (
+                      <>
+                        <span className="opacity-45">·</span>
+                        <span className="inline-flex items-center gap-1 text-emerald-500 font-bold">
+                          <Clock className="w-3 h-3 shrink-0" />
+                          <span>{studiedPct}%</span>
                         </span>
-                        {tagsList.map((tag, idx) => (
-                          <span
-                            key={idx}
-                            className={`${
-                              idx > 0 ? 'hidden sm:inline-block ' : ''
-                            }px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] sm:text-[11px] font-medium border border-slate-200/70 truncate max-w-[115px] sm:max-w-none`}
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
+                      </>
+                    )}
+                  </p>
 
-                      {isAdmin && (
-                        <div
-                          className="inline-flex items-center gap-0.5 sm:gap-1 shrink-0"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              dispatch({ type: 'ADMIN_OPEN_LESSON_EDIT', payload: lesson });
-                            }}
-                            className="p-1 sm:p-1.5 rounded-lg text-slate-400 hover:text-[#2563EB] hover:bg-blue-50 transition-colors cursor-pointer"
-                            title="Edit lesson title, level, or tags"
-                          >
-                            <Pencil className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => handleAdminDeleteLesson(e, lesson)}
-                            className="p-1 sm:p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                            title="Delete lesson"
-                          >
-                            <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                          </button>
-                        </div>
-                      )}
+                  {/* Centered Twin Apple Pill Action Buttons ("Start Lesson" + "Preview Clips") */}
+                  <div className="pt-1.5 pb-4 sm:pb-5 flex items-center justify-center flex-wrap gap-2">
+                    <span className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full bg-[#2563EB] group-hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-colors">
+                      <Play className="w-3 h-3 fill-current" />
+                      <span>{studiedInfo ? 'Continue' : 'Learn more'}</span>
+                    </span>
+                    <span
+                      className={`apple-secondary-pill inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full border text-xs font-bold transition-colors ${
+                        isCinemaTile
+                          ? ''
+                          : 'border-[#2563EB]/45 text-[#2563EB] bg-blue-50/40 group-hover:bg-blue-50'
+                      }`}
+                    >
+                      <span>{activeTab === 'history' ? formatRelativeTime(studiedInfo?.last_studied_at) : 'Start video'}</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* BOTTOM BLOCK: Centered Floating 16:9 Video Hardware/Artwork Stage */}
+                <div className="w-full max-w-[430px] mx-auto mt-auto">
+                  <div
+                    className={`relative aspect-video rounded-2xl overflow-hidden bg-slate-900 shadow-lg ring-1 ${
+                      isCinemaTile ? 'ring-white/15 shadow-black/60' : 'ring-black/5 shadow-slate-900/15'
+                    }`}
+                  >
+                    <img
+                      src={`https://i.ytimg.com/vi/${lesson.video_id}/mqdefault.jpg`}
+                      alt={lesson.title}
+                      loading={isAboveFold ? 'eager' : 'lazy'}
+                      fetchPriority={isAboveFold ? 'high' : 'auto'}
+                      decoding="async"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300 ease-out"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10" />
+
+                    {/* Center Glass Play Button on Hover */}
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200">
+                      <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 text-slate-900 flex items-center justify-center shadow-xl">
+                        <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current ml-0.5" />
+                      </div>
                     </div>
 
+                    {/* Subtle Bottom Progress Strip if Studied */}
                     {studiedInfo && (
-                      <div className="pt-1.5 sm:pt-2 border-t border-slate-100 space-y-1">
-                        <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-500 gap-1">
-                          <span className="hidden sm:inline-flex items-center gap-1 font-medium text-emerald-700 truncate">
-                            <Clock className="w-3 h-3 shrink-0" />
-                            <span>{formatRelativeTime(studiedInfo.last_studied_at)}</span>
-                          </span>
-                          <span className="font-semibold text-slate-600 sm:text-slate-700 tabular-nums truncate">
-                            {practicedCount}/{sentenceCount} practiced
-                          </span>
-                        </div>
-                        <div className="h-1 sm:h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-emerald-500 transition-all"
-                            style={{ width: `${Math.max(studiedPct, 8)}%` }}
-                          />
-                        </div>
+                      <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/40">
+                        <div
+                          className="h-full bg-emerald-400 transition-all"
+                          style={{ width: `${Math.max(studiedPct, 8)}%` }}
+                        />
                       </div>
                     )}
                   </div>
