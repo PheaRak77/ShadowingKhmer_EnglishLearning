@@ -192,31 +192,31 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Top Hero / Filter Header (Clean & Mobile-First) */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-[#2563EB] border border-blue-100 w-fit whitespace-nowrap">
-                <BookOpenCheck className="w-3.5 h-3.5 shrink-0" />
-                <span>Curated Video Stories</span>
-              </span>
-              <span className="text-[11px] sm:text-xs text-slate-400">
-                Click any story to practice Shadowing & Khmer translation
-              </span>
-            </div>
-            <h1 className="text-lg sm:text-2xl font-extrabold text-slate-900 mt-1.5 tracking-tight">
-              {activeTab === 'history' ? 'My Study History' : 'All Video Lessons'}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 khmer-text">
-              {activeTab === 'history'
-                ? 'មេរៀន និងរឿងនិទានទាំងអស់ដែលអ្នកបានបើករៀនរួច — ចុចដើម្បីបន្តរៀនឡើងវិញ។'
-                : 'ជ្រើសរើសវីដេអូមេរៀនអង់គ្លេសដែលអ្នកចូលចិត្ត ដើម្បីហ្វឹកហាត់ស្តាប់ និងនិយាយតាម (Shadowing) ជាមួយការបកប្រែភាសាខ្មែរ។'}
-            </p>
+    <div className="space-y-5 sm:space-y-6">
+      {/* Apple-Style Open Editorial Hero + Sleek Capsule Filter Dock */}
+      <section className="space-y-4 sm:space-y-5 pt-1 sm:pt-2">
+        {/* Centered Apple Typography Hero */}
+        <div className="text-center max-w-2xl mx-auto px-2 space-y-2 sm:space-y-2.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-[#2563EB] border border-blue-100 whitespace-nowrap">
+            <BookOpenCheck className="w-3.5 h-3.5 shrink-0" />
+            <span>Curated Video Stories</span>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-[-0.025em] leading-tight">
+            {activeTab === 'history' ? 'My Study History' : 'All Video Lessons'}
+          </h1>
+
+          <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-xl mx-auto">
+            Click any story to practice Shadowing &amp; Khmer translation.
+          </p>
+          <p className="text-[11px] sm:text-xs text-slate-400 khmer-text max-w-xl mx-auto">
+            {activeTab === 'history'
+              ? 'មេរៀន និងរឿងនិទានទាំងអស់ដែលអ្នកបានបើករៀនរួច — ចុចដើម្បីបន្តរៀនឡើងវិញ។'
+              : 'ជ្រើសរើសវីដេអូមេរៀនអង់គ្លេសដែលអ្នកចូលចិត្ត ដើម្បីហ្វឹកហាត់ស្តាប់ និងនិយាយតាម (Shadowing) ជាមួយការបកប្រែភាសាខ្មែរ។'}
+          </p>
+
+          {/* Centered Apple Pill Actions */}
+          <div className="pt-1.5 flex items-center justify-center flex-wrap gap-2">
             <button
               type="button"
               onClick={() =>
@@ -225,7 +225,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
                   payload: { showYoutubeCreator: true },
                 })
               }
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-800 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2 rounded-full bg-white hover:bg-rose-50 text-slate-800 hover:text-rose-700 border border-slate-200/90 hover:border-rose-200 text-xs sm:text-[13px] font-bold shadow-sm transition-all active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <Youtube className="w-4 h-4 text-rose-500 shrink-0" />
               <span>Paste YouTube Link</span>
@@ -235,7 +235,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
               <button
                 type="button"
                 onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' })}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2 rounded-full bg-[#2563EB] hover:bg-blue-700 text-white text-xs sm:text-[13px] font-bold shadow-sm transition-all active:scale-95 cursor-pointer whitespace-nowrap"
               >
                 <PlusCircle className="w-4 h-4 shrink-0" />
                 <span>Add in Admin</span>
@@ -244,15 +244,15 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
           </div>
         </div>
 
-        {/* Switcher Tabs + Level Filter + Search */}
-        <div className="pt-3 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full min-w-0 lg:w-auto">
-            {/* Full-width 2-col switcher on phones, inline pill on sm+ */}
-            <div className="grid grid-cols-2 sm:inline-flex items-center bg-slate-100 p-1 rounded-xl w-full sm:w-auto gap-1">
+        {/* Sleek Apple-Style Capsule Filter Dock */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-3 sm:p-4 shadow-sm space-y-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+            {/* Capsule Tab Switcher */}
+            <div className="grid grid-cols-2 sm:inline-flex items-center bg-slate-100 p-1 rounded-full w-full sm:w-auto gap-1">
               <button
                 type="button"
                 onClick={() => dispatch({ type: 'LIBRARY_SET_TAB', payload: 'all' })}
-                className={`inline-flex items-center justify-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer truncate ${
+                className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-all active:scale-95 cursor-pointer truncate ${
                   activeTab === 'all'
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -264,7 +264,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
               <button
                 type="button"
                 onClick={() => dispatch({ type: 'LIBRARY_SET_TAB', payload: 'history' })}
-                className={`inline-flex items-center justify-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer truncate ${
+                className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-all active:scale-95 cursor-pointer truncate ${
                   activeTab === 'history'
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -275,47 +275,48 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
               </button>
             </div>
 
-            {/* CEFR Level Filter Pills (Silky touch-scroll on small phones, zero page overflow) */}
-            <div className="flex items-center gap-1.5 touch-scroll-x w-full sm:w-auto pb-0.5 sm:pb-0">
-              {LEVELS.map((lvl) => (
+            {/* Minimal Apple Search Capsule */}
+            <div className="relative w-full md:w-72 shrink-0">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search stories, songs, tags..."
+                value={searchQuery}
+                onChange={(e) => dispatch({ type: 'LIBRARY_SET_SEARCH', payload: e.target.value })}
+                className="w-full pl-10 pr-9 py-2 rounded-full border border-slate-200/90 bg-slate-50/70 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#2563EB] transition-colors"
+              />
+              {searchQuery && (
                 <button
-                  key={lvl}
                   type="button"
-                  onClick={() => dispatch({ type: 'LIBRARY_SET_LEVEL', payload: lvl })}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-                    selectedLevel === lvl
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
+                  onClick={() => dispatch({ type: 'LIBRARY_SET_SEARCH', payload: '' })}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  aria-label="Clear search"
                 >
-                  {lvl === 'ALL' ? 'All Levels' : lvl}
+                  <X className="w-3.5 h-3.5" />
                 </button>
-              ))}
+              )}
             </div>
           </div>
 
-          {/* Search */}
-          <div className="relative w-full lg:w-72 shrink-0">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search stories, songs, tags..."
-              value={searchQuery}
-              onChange={(e) => dispatch({ type: 'LIBRARY_SET_SEARCH', payload: e.target.value })}
-              className="w-full pl-10 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs sm:text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#2563EB]"
-            />
-            {searchQuery && (
+          {/* CEFR Level Capsule Filter Strip */}
+          <div className="flex items-center sm:justify-center gap-1.5 touch-scroll-x pt-2 border-t border-slate-100">
+            {LEVELS.map((lvl) => (
               <button
+                key={lvl}
                 type="button"
-                onClick={() => dispatch({ type: 'LIBRARY_SET_SEARCH', payload: '' })}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                onClick={() => dispatch({ type: 'LIBRARY_SET_LEVEL', payload: lvl })}
+                className={`px-3.5 py-1 rounded-full text-[11px] font-bold transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap ${
+                  selectedLevel === lvl
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'bg-slate-100/90 text-slate-600 hover:bg-slate-200/80'
+                }`}
               >
-                <X className="w-3.5 h-3.5" />
+                {lvl === 'ALL' ? 'All Levels' : lvl}
               </button>
-            )}
+            ))}
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Apple-Inspired 2-Column Editorial Video Showcase Grid (2 cols on Smartphones, Tablets & Laptops · 12 videos/page) */}
       <div ref={gridTopRef} className="scroll-mt-20 space-y-5 sm:space-y-6">
