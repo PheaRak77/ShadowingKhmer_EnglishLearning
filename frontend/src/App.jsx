@@ -565,6 +565,23 @@ export default function App() {
     };
   }, []);
 
+  // Lock background scroll & close Apple full-screen mobile menu on Escape key
+  useEffect(() => {
+    if (!isMobileMenuOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isMobileMenuOpen, dispatch]);
+
   // Automatically expand video lessons with fewer than 20 vocabulary words using the video's transcript
   useEffect(() => {
     const lessonId = currentLesson?.id;
@@ -2291,24 +2308,36 @@ export default function App() {
             </button>
           </div>
         </div>
+      </header>
 
-        {/* Mobile & Tablet Color-Coded Icon Menu Drawer (< lg — Matches Screenshot #1 Icon Badges) */}
-        {isMobileMenuOpen && (
-          <div className="lg:hidden border-t border-slate-200/80 bg-white px-4 py-4 space-y-3.5 shadow-xl animate-fade-in">
-            <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-400 px-0.5">
-              PRACTICE &amp; MENU
-            </div>
+      {/* Apple.com Full-Screen Typography Menu Overlay (< lg) */}
+      {isMobileMenuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          className="lg:hidden fixed inset-0 z-[75] bg-[#FAF9F6] text-slate-900 overflow-y-auto smooth-scroll flex flex-col animate-fade-in"
+        >
+          {/* Minimal Top Close Bar (Matches Apple.com top-right × button) */}
+          <div className="px-6 sm:px-10 pt-4 pb-2 flex items-center justify-end shrink-0">
+            <button
+              type="button"
+              onClick={() => dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false })}
+              className="w-10 h-10 -mr-2 rounded-full text-slate-700 hover:text-slate-900 hover:bg-slate-100 active:scale-90 flex items-center justify-center transition-all cursor-pointer"
+              aria-label="Close navigation menu"
+            >
+              <X className="w-6 h-6 stroke-[1.75]" />
+            </button>
+          </div>
 
-            {/* Color-Coded Icon Badge Menu Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {/* Stacked Large Apple Editorial Nav List */}
+          <nav className="px-7 sm:px-12 pt-1 pb-6 flex-1 flex flex-col justify-start">
+            <ul className="space-y-1.5 sm:space-y-2 max-w-md">
               {[
                 {
                   id: 'library',
                   label: 'All Lessons',
-                  sub: 'Video library',
-                  icon: ListVideo,
                   isActive: activeScreen === 'library',
-                  badgeClass: 'bg-blue-50 text-[#2563EB] border-blue-200/80',
                   onClick: () => {
                     dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                     dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' });
@@ -2317,10 +2346,7 @@ export default function App() {
                 {
                   id: 'lesson',
                   label: 'Shadowing',
-                  sub: 'Listen & speak',
-                  icon: Mic,
                   isActive: activeScreen === 'workspace' && practiceMode === 'lesson',
-                  badgeClass: 'bg-sky-50 text-sky-600 border-sky-200/80',
                   onClick: () => {
                     dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                     handleSelectPracticeMode('lesson');
@@ -2329,11 +2355,8 @@ export default function App() {
                 {
                   id: 'dictation',
                   label: 'Dictation',
-                  sub: 'Fill & arrange',
-                  icon: Keyboard,
                   isLocked: isGuest,
                   isActive: activeScreen === 'workspace' && practiceMode === 'dictation',
-                  badgeClass: 'bg-amber-50 text-amber-600 border-amber-200/80',
                   onClick: () => {
                     dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                     handleSelectPracticeMode('dictation');
@@ -2342,11 +2365,8 @@ export default function App() {
                 {
                   id: 'vocabulary',
                   label: 'Vocabulary',
-                  sub: '20 words + cards',
-                  icon: BookOpen,
                   isLocked: isGuest,
                   isActive: activeScreen === 'workspace' && practiceMode === 'vocabulary',
-                  badgeClass: 'bg-purple-50 text-purple-600 border-purple-200/80',
                   onClick: () => {
                     dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                     handleSelectPracticeMode('vocabulary');
@@ -2355,10 +2375,7 @@ export default function App() {
                 {
                   id: 'grammarCourse',
                   label: 'Grammar',
-                  sub: '48 step lessons',
-                  icon: GraduationCap,
                   isActive: activeScreen === 'grammarCourse',
-                  badgeClass: 'bg-rose-50 text-rose-600 border-rose-200/80',
                   onClick: () => {
                     dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                     dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'grammarCourse' });
@@ -2367,10 +2384,9 @@ export default function App() {
                 {
                   id: 'saved',
                   label: 'Saved Videos',
-                  sub: `${activeLessonsList.length} saved`,
-                  icon: FolderOpen,
+                  meta: activeLessonsList.length > 0 ? String(activeLessonsList.length) : null,
+                  isLocked: isGuest,
                   isActive: isLessonsDrawerOpen,
-                  badgeClass: 'bg-emerald-50 text-emerald-600 border-emerald-200/80',
                   onClick: () => {
                     dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                     if (isGuest) {
@@ -2385,10 +2401,8 @@ export default function App() {
                       {
                         id: 'progress',
                         label: 'My Progress',
-                        sub: `Lv.${studentProgress.levelObj.level} · ${studentProgress.totalXp} XP`,
-                        icon: Trophy,
+                        meta: `Lv.${studentProgress.levelObj.level}`,
                         isActive: activeScreen === 'progress',
-                        badgeClass: 'bg-indigo-50 text-indigo-600 border-indigo-200/80',
                         onClick: () => {
                           dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                           dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'progress' });
@@ -2401,10 +2415,7 @@ export default function App() {
                       {
                         id: 'admin',
                         label: 'Admin',
-                        sub: 'Manage site',
-                        icon: ShieldCheck,
                         isActive: activeScreen === 'admin',
-                        badgeClass: 'bg-orange-50 text-orange-500 border-orange-200/80',
                         onClick: () => {
                           dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                           dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' });
@@ -2412,56 +2423,57 @@ export default function App() {
                       },
                     ]
                   : []),
-              ].map((item) => {
-                const ItemIcon = item.icon;
-                return (
+              ].map((item, idx) => (
+                <li
+                  key={item.id}
+                  style={{ animationDelay: `${idx * 24}ms` }}
+                  className="animate-fade-in-up"
+                >
                   <button
-                    key={item.id}
                     type="button"
                     onClick={item.onClick}
-                    className={`p-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition-all active:scale-[0.97] cursor-pointer min-w-0 ${
+                    className={`w-full py-1.5 flex items-center justify-between gap-3 text-left group cursor-pointer active:scale-[0.985] transition-all ${
                       item.isActive
-                        ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-sm'
-                        : 'bg-slate-50/80 hover:bg-slate-100 border-slate-200/80 text-slate-800'
+                        ? 'text-[#2563EB]'
+                        : 'text-slate-900 hover:text-[#2563EB]'
                     }`}
                   >
-                    <span
-                      className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
-                        item.isActive
-                          ? 'bg-white/20 border-white/25 text-white'
-                          : item.badgeClass
-                      }`}
-                    >
-                      <ItemIcon className="w-4 h-4" />
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <span className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.02em] leading-[1.22] truncate">
+                        {item.label}
+                      </span>
+                      {item.meta && (
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600 tabular-nums">
+                          {item.meta}
+                        </span>
+                      )}
+                      {item.isLocked && <Lock className="w-4 h-4 text-slate-400 shrink-0" />}
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1">
-                        <span className="text-xs font-bold truncate">{item.label}</span>
-                        {item.isLocked && <Lock className="w-3 h-3 opacity-70 shrink-0" />}
-                      </div>
-                      <div
-                        className={`text-[10px] truncate mt-0.5 ${
-                          item.isActive ? 'text-white/85' : 'text-slate-500'
-                        }`}
-                      >
-                        {item.sub}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
 
-            <div className="border-t border-slate-100 pt-3">
+                    <ChevronRight
+                      className={`w-5 h-5 shrink-0 transition-all ${
+                        item.isActive
+                          ? 'opacity-100 translate-x-0 text-[#2563EB]'
+                          : 'opacity-0 -translate-x-1 group-hover:opacity-75 group-hover:translate-x-0 text-slate-400'
+                      }`}
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* Subtle Bottom Account Section */}
+          <div className="mt-auto px-7 sm:px-12 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] border-t border-slate-200/70 space-y-3">
             {isGuest ? (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5 max-w-sm">
                 <button
                   type="button"
                   onClick={() => {
                     dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                     dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'login' });
                   }}
-                  className="py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+                  className="py-2.5 px-4 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-800 cursor-pointer active:scale-95 transition-transform"
                 >
                   Sign In
                 </button>
@@ -2471,73 +2483,58 @@ export default function App() {
                     dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                     dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'register' });
                   }}
-                  className="py-2.5 px-3 rounded-xl bg-[#2563EB] text-white text-xs font-semibold"
+                  className="py-2.5 px-4 rounded-full bg-[#2563EB] text-white text-xs font-bold cursor-pointer active:scale-95 transition-transform"
                 >
                   Create Account
                 </button>
               </div>
             ) : (
-              <>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    {auth.user.avatar_url ? (
-                      <img
-                        src={auth.user.avatar_url}
-                        alt={auth.user.username}
-                        className="w-8 h-8 rounded-full object-cover border border-slate-200"
-                      />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-blue-100 text-[#2563EB] font-bold text-xs flex items-center justify-center">
-                        {auth.user.username?.slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
-                    <div>
-                      <div className="text-sm font-bold text-slate-900">{auth.user.username}</div>
-                      <div className="text-xs text-slate-500">{auth.user.email}</div>
+              <div className="flex flex-wrap items-center justify-between gap-3 max-w-md">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {auth.user.avatar_url ? (
+                    <img
+                      src={auth.user.avatar_url}
+                      alt={auth.user.username}
+                      className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-blue-100 text-[#2563EB] font-bold text-xs flex items-center justify-center shrink-0">
+                      {auth.user.username?.slice(0, 2).toUpperCase()}
                     </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-slate-900 truncate">
+                      {auth.user.username}
+                    </div>
+                    <div className="text-xs text-slate-500 truncate">{auth.user.email}</div>
                   </div>
-
-                  <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold uppercase ${
-                      isAdmin ? 'bg-[#2563EB] text-white' : 'bg-purple-100 text-purple-700'
-                    }`}
-                  >
-                    {isAdmin ? 'Admin' : 'Student'}
-                  </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-2">
-                  {auth.user.google_id ? (
-                    <div className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-                      <GoogleIcon className="w-3.5 h-3.5" />
-                      <span>Google Verified</span>
-                    </div>
-                  ) : (
+                <div className="flex items-center gap-2 shrink-0">
+                  {!auth.user.google_id && (
                     <button
                       type="button"
                       onClick={handleConnectRealGoogle}
-                      className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+                      className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer active:scale-95 transition-transform"
                     >
                       <GoogleIcon className="w-3.5 h-3.5" />
-                      <span>Connect Google</span>
+                      <span>Google</span>
                     </button>
                   )}
-
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold cursor-pointer active:scale-95 transition-transform"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Logout</span>
                   </button>
                 </div>
-              </>
+              </div>
             )}
-            </div>
           </div>
-        )}
-      </header>
+        </div>
+      )}
 
       {/* =========================================================
           MAIN CONTENT AREA (RESPONSIVE CONTAINER)
