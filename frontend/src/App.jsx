@@ -1732,6 +1732,10 @@ export default function App() {
           <div className="flex flex-col items-center gap-4 text-center animate-fade-in-up">
             <AppleSpinner
               size="xl"
+              showPercent
+              initialPercent={
+                typeof window !== 'undefined' ? Math.max(45, Number(window.__skBootPercent || 45)) : 45
+              }
               className="text-slate-900"
               label="Loading ShadowingKhmer"
             />
@@ -1745,7 +1749,13 @@ export default function App() {
       {loadingLesson && !appInitializing && (
         <div className="fixed inset-0 z-[60] bg-slate-900/30 flex items-center justify-center p-4 animate-fade-in">
           <div className="w-full max-w-[280px] bg-white rounded-3xl border border-slate-200/90 shadow-2xl px-6 py-7 text-center flex flex-col items-center gap-3.5 animate-fade-in-up">
-            <AppleSpinner size="lg" className="text-slate-900" label="Opening lesson" />
+            <AppleSpinner
+              size="lg"
+              showPercent
+              initialPercent={12}
+              className="text-slate-900"
+              label="Opening lesson"
+            />
 
             <div className="space-y-1 min-w-0 w-full">
               <div className="text-xs sm:text-sm font-bold text-slate-900">Opening Lesson</div>
@@ -2519,7 +2529,7 @@ export default function App() {
             <Suspense
               fallback={
                 <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
-                  <AppleSpinner size="lg" className="text-slate-700" label="Loading Admin Dashboard" />
+                  <AppleSpinner size="lg" showPercent className="text-slate-700" label="Loading Admin Dashboard" />
                 </div>
               }
             >
@@ -2531,7 +2541,7 @@ export default function App() {
             <Suspense
               fallback={
                 <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
-                  <AppleSpinner size="lg" className="text-slate-700" label="Loading Progress" />
+                  <AppleSpinner size="lg" showPercent className="text-slate-700" label="Loading Progress" />
                 </div>
               }
             >
@@ -2552,7 +2562,7 @@ export default function App() {
             <Suspense
               fallback={
                 <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
-                  <AppleSpinner size="lg" className="text-slate-700" label="Loading Grammar Course" />
+                  <AppleSpinner size="lg" showPercent className="text-slate-700" label="Loading Grammar Course" />
                 </div>
               }
             >
@@ -2773,7 +2783,7 @@ export default function App() {
                           <Suspense
                             fallback={
                               <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center gap-2 text-slate-300">
-                                <AppleSpinner size="md" className="text-white" label="Loading Video Player" />
+                                <AppleSpinner size="md" showPercent className="text-white" label="Loading Video Player" />
                               </div>
                             }
                           >
@@ -3275,7 +3285,7 @@ export default function App() {
           <Suspense
             fallback={
               <div className="bg-white rounded-3xl p-8 shadow-2xl flex items-center justify-center text-slate-700">
-                <AppleSpinner size="md" className="text-slate-700" label="Loading Sign In" />
+                <AppleSpinner size="md" showPercent className="text-slate-700" label="Loading Sign In" />
               </div>
             }
           >

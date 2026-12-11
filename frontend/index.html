@@ -59,15 +59,22 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 18px;
+        gap: 10px;
         padding: 16px;
         font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       }
       .sk-apple-spinner {
         position: relative;
-        width: 36px;
-        height: 36px;
+        width: 38px;
+        height: 38px;
         color: #141413;
+      }
+      .sk-apple-pct {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        color: #5e5d59;
+        font-variant-numeric: tabular-nums;
       }
       .sk-apple-spinner span {
         position: absolute;
@@ -78,7 +85,7 @@
         margin-left: -1.6px;
         border-radius: 9999px;
         background: currentColor;
-        transform-origin: 1.6px 16.5px;
+        transform-origin: 1.6px 17.5px;
         animation: skAppleBlade 1s linear infinite;
       }
       @keyframes skAppleBlade {
@@ -87,6 +94,7 @@
       }
       html.dark .sk-boot-wrap { background: #262624; }
       html.dark .sk-apple-spinner { color: #faf9f5; }
+      html.dark .sk-apple-pct { color: #c2c0b6; }
     </style>
   </head>
   <body class="bg-[#FAF9F6] text-slate-900 antialiased">
@@ -107,8 +115,25 @@
           <span style="transform: rotate(300deg); animation-delay: -0.083s;"></span>
           <span style="transform: rotate(330deg); animation-delay: 0s;"></span>
         </div>
+        <div id="sk-boot-pct" class="sk-apple-pct">0%</div>
       </div>
     </div>
+    <script>
+      (function () {
+        var el = document.getElementById('sk-boot-pct');
+        var pct = 8;
+        window.__skBootPercent = pct;
+        var timer = setInterval(function () {
+          if (!document.getElementById('sk-boot-pct')) {
+            clearInterval(timer);
+            return;
+          }
+          pct = Math.min(78, pct + (pct < 45 ? 9 : 4));
+          window.__skBootPercent = pct;
+          el.textContent = pct + '%';
+        }, 70);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
