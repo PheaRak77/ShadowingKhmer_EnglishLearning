@@ -2637,9 +2637,13 @@ export default function App() {
                 </h1>
               </div>
 
-              {/* Center: Segmented Practice Mode Pill Bar */}
+              {/* Center: Sleek Icon-Only Practice Mode Dock Above Video (Shadowing · Dictation · Vocabulary · Grammar) */}
               <div className="order-3 sm:order-2 w-full sm:w-auto flex justify-center">
-                <div className="inline-flex items-center gap-0.5 p-1 rounded-full bg-white border border-slate-200/90 shadow-sm touch-scroll-x max-w-full">
+                <div
+                  role="tablist"
+                  aria-label="Practice modes"
+                  className="inline-flex items-center justify-center gap-1.5 p-1 rounded-full bg-white border border-slate-200/90 shadow-sm"
+                >
                   {[
                     { id: 'lesson', label: 'Shadowing', icon: Mic, iconColor: 'text-sky-600' },
                     { id: 'dictation', label: 'Dictation', icon: Keyboard, iconColor: 'text-amber-500' },
@@ -2653,16 +2657,25 @@ export default function App() {
                       <button
                         key={tab.id}
                         type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={tab.label}
+                        title={isLocked ? `${tab.label} (Sign in required)` : tab.label}
                         onClick={() => handleSelectPracticeMode(tab.id)}
-                        className={`px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 whitespace-nowrap cursor-pointer ${
+                        className={`relative w-12 h-9 sm:w-14 sm:h-9 rounded-full inline-flex items-center justify-center transition-all duration-150 active:scale-90 cursor-pointer shrink-0 ${
                           isActive
                             ? 'bg-[#2563EB] text-white shadow-sm'
-                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/90'
                         }`}
                       >
-                        <TabIcon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : tab.iconColor}`} />
-                        <span>{tab.label}</span>
-                        {isLocked && <Lock className="w-2.5 h-2.5 opacity-60" />}
+                        <TabIcon
+                          className={`w-[18px] h-[18px] shrink-0 ${
+                            isActive ? 'text-white' : tab.iconColor
+                          }`}
+                        />
+                        {isLocked && (
+                          <Lock className="w-2.5 h-2.5 absolute top-1.5 right-2 opacity-65" />
+                        )}
                       </button>
                     );
                   })}
