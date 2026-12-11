@@ -56,86 +56,56 @@
         inset: 0;
         background: #faf9f5;
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
+        gap: 18px;
         padding: 16px;
         font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       }
-      .sk-boot-card {
-        width: 100%;
-        max-width: 360px;
-        background: #ffffff;
-        border: 1px solid #e8e6dc;
-        border-radius: 24px;
-        box-shadow: 0 20px 50px rgba(20, 20, 19, 0.06);
-        padding: 28px 24px;
-        text-align: center;
-      }
-      .sk-boot-icon {
-        width: 56px;
-        height: 56px;
-        margin: 0 auto 14px;
-        border-radius: 16px;
-        background: linear-gradient(135deg, #e3886a, #c6613f);
-        color: #faf9f5;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 10px 24px rgba(217, 119, 87, 0.28);
-      }
-      .sk-boot-title {
-        font-size: 22px;
-        font-weight: 800;
+      .sk-apple-spinner {
+        position: relative;
+        width: 36px;
+        height: 36px;
         color: #141413;
-        letter-spacing: -0.02em;
-        margin: 0;
       }
-      .sk-boot-title span {
-        color: #d97757;
-      }
-      .sk-boot-sub {
-        font-size: 12px;
-        color: #6b6a64;
-        margin: 6px 0 16px;
-      }
-      .sk-boot-bar {
-        height: 5px;
-        width: 100%;
+      .sk-apple-spinner span {
+        position: absolute;
+        left: 50%;
+        top: 4%;
+        width: 3.2px;
+        height: 9.5px;
+        margin-left: -1.6px;
         border-radius: 9999px;
-        background: #eeede7;
-        overflow: hidden;
+        background: currentColor;
+        transform-origin: 1.6px 16.5px;
+        animation: skAppleBlade 1s linear infinite;
       }
-      .sk-boot-bar > div {
-        height: 100%;
-        width: 50%;
-        border-radius: 9999px;
-        background: linear-gradient(90deg, #e89b7f, #d97757, #c6613f);
-        animation: skBootSlide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-      }
-      @keyframes skBootSlide {
-        0% { transform: translateX(-100%); }
-        100% { transform: translateX(220%); }
+      @keyframes skAppleBlade {
+        0% { opacity: 0.92; }
+        100% { opacity: 0.16; }
       }
       html.dark .sk-boot-wrap { background: #262624; }
-      html.dark .sk-boot-card { background: #30302e; border-color: rgba(255, 255, 255, 0.095); box-shadow: 0 24px 56px rgba(0, 0, 0, 0.48); }
-      html.dark .sk-boot-title { color: #faf9f5; }
-      html.dark .sk-boot-sub { color: #a8a69e; }
-      html.dark .sk-boot-bar { background: #3b3b38; }
+      html.dark .sk-apple-spinner { color: #faf9f5; }
     </style>
   </head>
   <body class="bg-[#FAF9F6] text-slate-900 antialiased">
-    <!-- Instant 0ms First-Paint Splash before JS finishes loading -->
+    <!-- Instant 0ms First-Paint Apple Minimal Splash before JS finishes loading -->
     <div id="root">
       <div class="sk-boot-wrap">
-        <div class="sk-boot-card">
-          <div class="sk-boot-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
-            </svg>
-          </div>
-          <p class="sk-boot-title">Shadowing<span>Khmer</span></p>
-          <p class="sk-boot-sub">Loading English-Khmer video lessons...</p>
-          <div class="sk-boot-bar"><div></div></div>
+        <div class="sk-apple-spinner" aria-label="Loading">
+          <span style="transform: rotate(0deg); animation-delay: -0.916s;"></span>
+          <span style="transform: rotate(30deg); animation-delay: -0.833s;"></span>
+          <span style="transform: rotate(60deg); animation-delay: -0.75s;"></span>
+          <span style="transform: rotate(90deg); animation-delay: -0.666s;"></span>
+          <span style="transform: rotate(120deg); animation-delay: -0.583s;"></span>
+          <span style="transform: rotate(150deg); animation-delay: -0.5s;"></span>
+          <span style="transform: rotate(180deg); animation-delay: -0.416s;"></span>
+          <span style="transform: rotate(210deg); animation-delay: -0.333s;"></span>
+          <span style="transform: rotate(240deg); animation-delay: -0.25s;"></span>
+          <span style="transform: rotate(270deg); animation-delay: -0.166s;"></span>
+          <span style="transform: rotate(300deg); animation-delay: -0.083s;"></span>
+          <span style="transform: rotate(330deg); animation-delay: 0s;"></span>
         </div>
       </div>
     </div>

@@ -880,6 +880,34 @@ a,
   animation: indeterminateBar 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+/* Iconic Apple 12-Spoke Radial Activity Spinner */
+@keyframes appleSpinnerBlade {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0.16;
+  }
+}
+
+.apple-spinner-blade-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.apple-spinner-blade {
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  width: 9%;
+  height: 27%;
+  margin-left: -4.5%;
+  border-radius: 9999px;
+  background-color: currentColor;
+  animation: appleSpinnerBlade 1s linear infinite;
+  will-change: opacity;
+}
+
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -1070,7 +1098,8 @@ html.dark .transcript-word[data-play-state='active'] {
   .animate-subtitle-reveal,
   .animate-wave-bar,
   .animate-indeterminate,
-  .animate-shimmer {
+  .animate-shimmer,
+  .apple-spinner-blade {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

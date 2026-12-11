@@ -58,6 +58,7 @@ import CreateLessonModal from './components/CreateLessonModal.jsx';
 import DictationWorkspace from './components/DictationWorkspace.jsx';
 import Footer from './components/Footer.jsx';
 import BrandLogo from './components/BrandLogo.jsx';
+import AppleSpinner from './components/AppleSpinner.jsx';
 import { ensureGoogleGsiLoaded } from './utils/googleGsi.js';
 import {
   findActiveSentenceForTime,
@@ -1724,86 +1725,35 @@ export default function App() {
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#FAF9F6] text-slate-900 flex flex-col">
       {/* =========================================================
-          INITIAL APP ENTRY SPLASH (SHADOWINGKHMER FROSTED CARD)
+          INITIAL APP ENTRY SPLASH (APPLE MINIMAL RADIAL SPINNER)
       ========================================================= */}
       {appInitializing && (
-        <div className="fixed inset-0 z-[70] bg-[#FAF9F6]/95 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-          <div className="w-full max-w-sm bg-white/95 backdrop-blur-xl rounded-3xl border border-slate-200/90 shadow-2xl p-7 text-center space-y-4 animate-fade-in-up">
-            <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
-              <span className="absolute inset-0 rounded-2xl bg-blue-500/20 animate-ping" />
-              <div className="relative w-14 h-14 rounded-2xl bg-[#2563EB] flex items-center justify-center text-white shadow-lg shadow-blue-600/25">
-                <Headphones className="w-7 h-7" />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-                Shadowing<span className="text-[#2563EB]">Khmer</span>
-              </h1>
-              <p className="text-xs font-medium text-slate-500">
-                English Speaking &amp; Khmer Translation
-              </p>
-              <p className="text-xs text-slate-500 khmer-text pt-0.5">
-                កំពុងរៀបចំមេរៀនភាសាអង់គ្លេស-ខ្មែរសម្រាប់អ្នក...
-              </p>
-            </div>
-
-            {/* Animated 5-Bar Audio Wave */}
-            <div className="flex items-center justify-center gap-1.5 h-6">
-              {[0, 0.12, 0.24, 0.36, 0.48].map((delay, i) => (
-                <span
-                  key={i}
-                  style={{ animationDelay: `${delay}s` }}
-                  className="w-1.5 h-5 rounded-full bg-[#2563EB] animate-wave-bar"
-                />
-              ))}
-            </div>
-
-            <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-              <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-blue-400 via-[#2563EB] to-indigo-500 animate-indeterminate" />
-            </div>
+        <div className="fixed inset-0 z-[70] bg-[#FAF9F6] flex flex-col items-center justify-center p-6 animate-fade-in">
+          <div className="flex flex-col items-center gap-4 text-center animate-fade-in-up">
+            <AppleSpinner
+              size="xl"
+              className="text-slate-900"
+              label="Loading ShadowingKhmer"
+            />
           </div>
         </div>
       )}
 
       {/* =========================================================
-          LESSON SWITCH FROSTED-GLASS LOADING OVERLAY
+          LESSON SWITCH APPLE ACTIVITY LOADING OVERLAY
       ========================================================= */}
       {loadingLesson && !appInitializing && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/20 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white/95 backdrop-blur-xl rounded-3xl border border-slate-200/90 shadow-2xl p-6 text-center space-y-4 animate-fade-in-up">
-            <div className="relative w-14 h-14 mx-auto flex items-center justify-center">
-              <span className="absolute inset-0 rounded-2xl bg-blue-500/20 animate-ping" />
-              <div className="relative w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-[#2563EB] flex items-center justify-center">
-                <Headphones className="w-6 h-6" />
-              </div>
-            </div>
+        <div className="fixed inset-0 z-[60] bg-slate-900/30 flex items-center justify-center p-4 animate-fade-in">
+          <div className="w-full max-w-[280px] bg-white rounded-3xl border border-slate-200/90 shadow-2xl px-6 py-7 text-center flex flex-col items-center gap-3.5 animate-fade-in-up">
+            <AppleSpinner size="lg" className="text-slate-900" label="Opening lesson" />
 
-            <div className="space-y-1">
-              <div className="text-sm font-extrabold text-slate-900">Opening Lesson...</div>
+            <div className="space-y-1 min-w-0 w-full">
+              <div className="text-xs sm:text-sm font-bold text-slate-900">Opening Lesson</div>
               {loadingLessonTitle && (
-                <div className="text-xs font-semibold text-[#2563EB] line-clamp-2 px-2">
+                <div className="text-xs font-medium text-slate-500 line-clamp-2 px-1">
                   {loadingLessonTitle}
                 </div>
               )}
-              <p className="text-xs text-slate-500 khmer-text">
-                កំពុងផ្ទុកវីដេអូ និងការបកប្រែភាសាខ្មែរ...
-              </p>
-            </div>
-
-            {/* Animated 5-Bar Soundwave + Indeterminate Bar */}
-            <div className="flex items-center justify-center gap-1.5 h-6">
-              {[0, 0.12, 0.24, 0.36, 0.48].map((delay, i) => (
-                <span
-                  key={i}
-                  style={{ animationDelay: `${delay}s` }}
-                  className="w-1.5 h-5 rounded-full bg-[#2563EB] animate-wave-bar"
-                />
-              ))}
-            </div>
-
-            <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-              <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-blue-400 via-[#2563EB] to-indigo-500 animate-indeterminate" />
             </div>
           </div>
         </div>
@@ -2569,8 +2519,7 @@ export default function App() {
             <Suspense
               fallback={
                 <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
-                  <Loader2 className="w-7 h-7 animate-spin text-[#2563EB]" />
-                  <span className="text-xs font-semibold">Loading Admin Dashboard...</span>
+                  <AppleSpinner size="lg" className="text-slate-700" label="Loading Admin Dashboard" />
                 </div>
               }
             >
@@ -2582,8 +2531,7 @@ export default function App() {
             <Suspense
               fallback={
                 <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
-                  <Loader2 className="w-7 h-7 animate-spin text-[#2563EB]" />
-                  <span className="text-xs font-semibold">Loading Your Progress...</span>
+                  <AppleSpinner size="lg" className="text-slate-700" label="Loading Progress" />
                 </div>
               }
             >
@@ -2604,8 +2552,7 @@ export default function App() {
             <Suspense
               fallback={
                 <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
-                  <Loader2 className="w-7 h-7 animate-spin text-[#2563EB]" />
-                  <span className="text-xs font-semibold">Loading Grammar Course...</span>
+                  <AppleSpinner size="lg" className="text-slate-700" label="Loading Grammar Course" />
                 </div>
               }
             >
@@ -2826,8 +2773,7 @@ export default function App() {
                           <Suspense
                             fallback={
                               <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center gap-2 text-slate-300">
-                                <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
-                                <span className="text-xs font-medium">Loading Video Player...</span>
+                                <AppleSpinner size="md" className="text-white" label="Loading Video Player" />
                               </div>
                             }
                           >
@@ -3328,9 +3274,8 @@ export default function App() {
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <Suspense
             fallback={
-              <div className="bg-white rounded-3xl p-8 shadow-2xl flex items-center gap-3 text-slate-600">
-                <Loader2 className="w-5 h-5 animate-spin text-[#2563EB]" />
-                <span className="text-xs font-semibold">Loading Sign In...</span>
+              <div className="bg-white rounded-3xl p-8 shadow-2xl flex items-center justify-center text-slate-700">
+                <AppleSpinner size="md" className="text-slate-700" label="Loading Sign In" />
               </div>
             }
           >
