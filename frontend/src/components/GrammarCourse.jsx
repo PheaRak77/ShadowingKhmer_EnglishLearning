@@ -31,6 +31,16 @@ const LEVEL_STYLES = {
   Practical: 'bg-purple-50 text-purple-700 border-purple-200',
 };
 
+function cleanSpeakText(raw) {
+  return String(raw || '')
+    .replace(/\([^)]*\)/g, '')
+    .replace(/[→‿]/g, ' ')
+    .replace(/\s*[·/]\s*/g, ', ')
+    .replace(/_{2,}/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export default function GrammarCourse({ onSpeak }) {
   const { state, dispatch } = useAppContext();
   const { grammarCourse } = state;
@@ -468,6 +478,74 @@ export default function GrammarCourse({ onSpeak }) {
           )}
         </div>
 
+        {/* KEY GRAMMAR VOCABULARY & PRONUNCIATION CARDS */}
+        {Array.isArray(activeLesson.vocab) && activeLesson.vocab.length > 0 && (
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-sm space-y-3.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#2563EB]">
+                  GRAMMAR VOCABULARY &amp; SOUNDS
+                </span>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Essential words for this lesson — tap the speaker icon to hear pronunciation.
+                </p>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200/70 text-[#2563EB] text-[11px] font-bold">
+                {activeLesson.vocab.length} key items
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+              {activeLesson.vocab.map((vItem, vIdx) => (
+                <div
+                  key={vIdx}
+                  className="p-3 sm:p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/70 hover:border-blue-200 transition-colors flex items-start justify-between gap-2.5"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center flex-wrap gap-1.5">
+                      <span className="text-sm font-extrabold text-slate-900 break-words">
+                        {vItem.word}
+                      </span>
+                      {vItem.pos && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-slate-200/70 text-[10px] font-bold text-slate-600">
+                          {vItem.pos}
+                        </span>
+                      )}
+                    </div>
+                    {vItem.ipa && (
+                      <div className="text-[11px] font-mono text-[#2563EB] font-semibold">
+                        {vItem.ipa}
+                      </div>
+                    )}
+                    {showKm && vItem.km && (
+                      <div className="text-xs text-slate-600 khmer-text leading-snug">
+                        {vItem.km}
+                      </div>
+                    )}
+                    {showEn && vItem.example && (
+                      <div className="text-[11px] text-slate-500 italic leading-snug pt-0.5">
+                        &ldquo;{vItem.example}&rdquo;
+                      </div>
+                    )}
+                  </div>
+
+                  {onSpeak && (
+                    <button
+                      type="button"
+                      onClick={() => onSpeak(cleanSpeakText(vItem.word))}
+                      className="w-8 h-8 rounded-xl bg-white border border-slate-200 text-[#2563EB] hover:bg-blue-50 flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
+                      title={`Listen to ${vItem.word}`}
+                      aria-label={`Pronounce ${vItem.word}`}
+                    >
+                      <Volume2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* STEP-BY-STEP EXPLANATION CARDS */}
         {(activeLesson.steps || []).map((step) => (
           <div
@@ -523,6 +601,60 @@ export default function GrammarCourse({ onSpeak }) {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              </div>
+            )}
+
+            {/* Interactive Text & Pronunciation Sound Pairs */}
+            {Array.isArray(step.soundPairs) && step.soundPairs.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Sound Contrast Pairs (Tap either speaker to compare)
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {step.soundPairs.map((pair, pIdx) => (
+                    <div
+                      key={pIdx}
+                      className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-2.5 sm:p-3 grid grid-cols-2 gap-2"
+                    >
+                      {[
+                        { word: pair.left, ipa: pair.leftIpa, km: pair.leftKm },
+                        { word: pair.right, ipa: pair.rightIpa, km: pair.rightKm },
+                      ].map((side, sIdx) => (
+                        <div
+                          key={sIdx}
+                          className={`rounded-lg bg-white border border-slate-200/80 px-2.5 py-2 flex items-center justify-between gap-1.5 ${
+                            sIdx === 1 ? 'border-blue-100' : ''
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
+                              {side.word}
+                            </div>
+                            <div className="text-[10.5px] font-mono text-[#2563EB] font-semibold">
+                              {side.ipa}
+                            </div>
+                            {showKm && side.km && (
+                              <div className="text-[10.5px] text-slate-500 khmer-text truncate">
+                                {side.km}
+                              </div>
+                            )}
+                          </div>
+                          {onSpeak && (
+                            <button
+                              type="button"
+                              onClick={() => onSpeak(cleanSpeakText(side.word))}
+                              className="w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#2563EB] flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
+                              title={`Hear ${side.word}`}
+                              aria-label={`Hear ${side.word}`}
+                            >
+                              <Volume2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -632,9 +764,22 @@ export default function GrammarCourse({ onSpeak }) {
                   key={exIdx}
                   className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-3"
                 >
-                  <div className="text-[13px] sm:text-sm font-bold text-slate-900 leading-snug">
-                    <span className="text-[#2563EB] mr-1.5">Q{exIdx + 1}.</span>
-                    {ex.question}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="text-[13px] sm:text-sm font-bold text-slate-900 leading-snug">
+                      <span className="text-[#2563EB] mr-1.5">Q{exIdx + 1}.</span>
+                      {ex.question}
+                    </div>
+                    {onSpeak && (
+                      <button
+                        type="button"
+                        onClick={() => onSpeak(cleanSpeakText(ex.question))}
+                        className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-[#2563EB] hover:bg-blue-50 flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
+                        title="Listen to question"
+                        aria-label="Listen to question"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -768,11 +913,19 @@ export default function GrammarCourse({ onSpeak }) {
       ).length;
       const filteredLessons = stageAllLessons.filter((l) => {
         if (!q) return true;
+        const vocabMatch = Array.isArray(l.vocab)
+          ? l.vocab.some(
+              (v) =>
+                (v.word || '').toLowerCase().includes(q) ||
+                (v.km || '').toLowerCase().includes(q)
+            )
+          : false;
         return (
           l.title.toLowerCase().includes(q) ||
           l.shortEn.toLowerCase().includes(q) ||
           l.shortKm.toLowerCase().includes(q) ||
-          l.level.toLowerCase().includes(q)
+          l.level.toLowerCase().includes(q) ||
+          vocabMatch
         );
       });
       return { stage, stageAllLessons, stageDoneCount, filteredLessons };
@@ -788,12 +941,12 @@ export default function GrammarCourse({ onSpeak }) {
             <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <h1 className="text-[24px] sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            English grammar
+            English grammar, vocab &amp; sounds
           </h1>
         </div>
         <p className="text-[13px] sm:text-sm text-slate-500 leading-relaxed max-w-2xl">
-          Every structure you&apos;ll hear in real English, from the basics to advanced — with the
-          form, example sentences and exercises marked instantly.
+          Every structure you&apos;ll hear in real English — with grammar vocabulary, IPA
+          pronunciation sounds, Khmer guides, and instant exercises.
         </p>
       </div>
 
@@ -956,7 +1109,7 @@ export default function GrammarCourse({ onSpeak }) {
               <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Search a structure: present perfect, passive..."
+                placeholder="Search grammar, vocab, pronunciation: make vs do, vowels, passive..."
                 value={searchQuery}
                 onChange={(e) =>
                   dispatch({ type: 'GRAMMAR_COURSE_SET_SEARCH', payload: e.target.value })
@@ -1006,7 +1159,7 @@ export default function GrammarCourse({ onSpeak }) {
                       : 'bg-white border-slate-200/90 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  Stage {stage.id}
+                  {stage.id === 7 ? 'Stage 7 · Sounds' : `Stage ${stage.id}`}
                 </button>
               );
             })}
@@ -1201,8 +1354,16 @@ export default function GrammarCourse({ onSpeak }) {
                                   {lesson.shortKm}
                                 </p>
 
-                                <div className="flex items-center gap-2 sm:gap-3 pt-0.5 text-[11px] text-slate-400 font-medium">
+                                <div className="flex items-center flex-wrap gap-2 sm:gap-2.5 pt-0.5 text-[11px] text-slate-400 font-medium">
                                   <span>{lesson.steps.length} guides</span>
+                                  {Array.isArray(lesson.vocab) && lesson.vocab.length > 0 && (
+                                    <>
+                                      <span>•</span>
+                                      <span className="text-[#2563EB] font-semibold">
+                                        {lesson.vocab.length} vocab &amp; sounds
+                                      </span>
+                                    </>
+                                  )}
                                   <span>•</span>
                                   <span>{lesson.exercises.length} exercises</span>
                                 </div>

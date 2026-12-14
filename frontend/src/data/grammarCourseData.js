@@ -1,5 +1,5 @@
-// Complete Step-by-Step English-Khmer Grammar Curriculum (6 Progressive Stages · 48 Detailed Lessons)
-// Progresses smoothly from Beginner (A1) to Practical Real-World Fluency (B2-C1)
+// Complete Step-by-Step English-Khmer Grammar, Vocab & Pronunciation Curriculum (7 Stages · 58 Detailed Lessons)
+// Progresses smoothly from Beginner (A1) to Practical Fluency (B2-C1) + Text & Pronunciation Sounds
 import {
   STAGE_1_EXTRA_LESSONS,
   STAGE_2_EXTRA_LESSONS,
@@ -10,6 +10,13 @@ import {
   STAGE_5_EXTRA_LESSONS,
   STAGE_6_PRACTICAL_LESSONS,
 } from './grammar/stages4To6Extra.js';
+import {
+  STAGE_2_GAP_LESSONS,
+  STAGE_3_GAP_LESSONS,
+  STAGE_5_GAP_LESSONS,
+  STAGE_7_PRONUNCIATION_LESSONS,
+} from './grammar/pronunciationAndGapLessons.js';
+import { GRAMMAR_LESSON_VOCAB_MAP } from './grammar/grammarVocabMap.js';
 
 export const GRAMMAR_STAGES = [
   {
@@ -65,6 +72,15 @@ export const GRAMMAR_STAGES = [
       'Everyday phrasal verbs, question tags & short replies, causative have/get done, indirect polite questions, future perfect & natural softening.',
     subtitleKm:
       'ភាសាអង់គ្លេសប្រើប្រាស់ពិតប្រចាំថ្ងៃ៖ Phrasal Verbs, Question Tags, ការជួលគេធ្វើសេវាកម្ម, សំណួរគួរសម និងការនិយាយឱ្យដូចជនជាតិដើម។',
+  },
+  {
+    id: 7,
+    code: 'STAGE 7',
+    title: 'Text, spelling & pronunciation sounds',
+    subtitleEn:
+      'Long vs short vowels, tricky consonants (th, v/w, r/l, sh/ch), -ed & -s spoken endings, silent letters, word stress & connected speech.',
+    subtitleKm:
+      'សំឡេងស្រៈវែង/ខ្លី ព្យញ្ជនៈសំខាន់ៗ (th, v/w, r/l) សំឡេង -ed/-s អក្សរស្ងាត់ ការសង្កត់ព្យាង្គ និងការភ្ជាប់សំឡេងពេលនិយាយ។',
   },
 ];
 
@@ -1274,13 +1290,14 @@ const ORDERED_ALL_LESSONS = [
   pick('past-simple'),
   ...STAGE_1_EXTRA_LESSONS,
 
-  // Stage 2: Everyday words (9 lessons)
+  // Stage 2: Everyday words (11 lessons including indefinite & reflexive pronouns)
   pick('pronouns-possessives'),
+  ...STAGE_2_GAP_LESSONS,
   pick('articles-a-an-the'),
   pick('prepositions-in-on-at'),
   ...STAGE_2_EXTRA_LESSONS,
 
-  // Stage 3: Plans, requests, comparing & verb patterns (8 lessons)
+  // Stage 3: Plans, requests, comparing, grammar vocab & verb patterns (10 lessons)
   pick('future-going-to-will'),
   STAGE_3_EXTRA_LESSONS[0], // present-continuous-future
   pick('comparatives-superlatives'),
@@ -1289,6 +1306,7 @@ const ORDERED_ALL_LESSONS = [
   STAGE_3_EXTRA_LESSONS[2], // subject-vs-object-questions
   STAGE_3_EXTRA_LESSONS[3], // verb-patterns-ing-vs-to
   STAGE_3_EXTRA_LESSONS[4], // prepositions-plus-ing
+  ...STAGE_3_GAP_LESSONS, // confusing-grammar-vocab, collocations-adj-verb-prep
 
   // Stage 4: Tenses & modal verbs (8 lessons)
   pick('present-perfect'),
@@ -1300,7 +1318,7 @@ const ORDERED_ALL_LESSONS = [
   pick('modals-must-have-to-should'),
   STAGE_4_EXTRA_LESSONS[4], // modals-possibility-deduction
 
-  // Stage 5: Passive, conditionals, clauses & reporting (7 lessons)
+  // Stage 5: Passive, conditionals, clauses & reporting (8 lessons)
   pick('passive-voice'),
   pick('conditionals-0-1-2'),
   STAGE_5_EXTRA_LESSONS[0], // third-and-mixed-conditionals
@@ -1308,15 +1326,26 @@ const ORDERED_ALL_LESSONS = [
   STAGE_5_EXTRA_LESSONS[2], // relative-clauses
   STAGE_5_EXTRA_LESSONS[3], // reported-speech
   pick('linking-ideas'),
+  ...STAGE_5_GAP_LESSONS, // so-such-either-neither
 
   // Stage 6: Practical real-world & spoken English fluency (6 lessons)
   ...STAGE_6_PRACTICAL_LESSONS,
+
+  // Stage 7: Text, spelling & pronunciation sounds (5 lessons)
+  ...STAGE_7_PRONUNCIATION_LESSONS,
 ].filter(Boolean);
 
 let lessonNum = 0;
 export const GRAMMAR_LESSONS = ORDERED_ALL_LESSONS.map((lesson) => {
-  if (lesson.isMixedReview) return lesson;
+  const withVocab = {
+    ...lesson,
+    vocab:
+      Array.isArray(lesson.vocab) && lesson.vocab.length > 0
+        ? lesson.vocab
+        : GRAMMAR_LESSON_VOCAB_MAP[lesson.id] || [],
+  };
+  if (withVocab.isMixedReview) return withVocab;
   lessonNum += 1;
-  return { ...lesson, number: lessonNum };
+  return { ...withVocab, number: lessonNum };
 });
 
