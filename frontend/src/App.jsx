@@ -70,6 +70,7 @@ import {
   TARGET_LESSON_VOCAB_COUNT,
   buildExpandedLessonVocabulary,
 } from './utils/lessonVocabEnricher.js';
+import { speakHumanEnglish } from './utils/humanSpeech.js';
 
 // Code-split heavy secondary views & YouTube player so first-page load is blazingly fast
 const YouTube = lazy(() => import('react-youtube'));
@@ -128,83 +129,9 @@ function extractYouTubeVideoId(url) {
   return /^[a-zA-Z0-9_-]{11}$/.test(url.trim()) ? url.trim() : null;
 }
 
-// Helper: Select the most natural human-sounding English voice on the user's device (US or UK)
-const cachedVoicesByAccent = { US: null, UK: null };
-
-function getBestHumanEnglishVoice(accent = 'US') {
-  if (!('speechSynthesis' in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices || voices.length === 0) return null;
-
-  const preferredOrder =
-    accent === 'UK'
-      ? [
-          'Microsoft Libby Online (Natural)',
-          'Microsoft Sonia Online (Natural)',
-          'Microsoft Ryan Online (Natural)',
-          'Google UK English Female',
-          'Google UK English Male',
-          'Daniel',
-          'Serena',
-          'Martha',
-        ]
-      : [
-          'Microsoft Aria Online (Natural)',
-          'Microsoft Jenny Online (Natural)',
-          'Microsoft Guy Online (Natural)',
-          'Google US English',
-          'Samantha',
-          'Ava',
-          'Allison',
-          'Alex',
-        ];
-
-  for (const name of preferredOrder) {
-    const match = voices.find((v) => v.name.includes(name));
-    if (match) return match;
-  }
-
-  const targetLang = accent === 'UK' ? 'en-GB' : 'en-US';
-  const naturalVoice = voices.find(
-    (v) =>
-      v.lang === targetLang &&
-      (v.name.includes('Natural') || v.name.includes('Neural') || v.name.includes('Google'))
-  );
-  if (naturalVoice) return naturalVoice;
-
-  return (
-    voices.find((v) => v.lang === targetLang) ||
-    voices.find((v) => v.lang.startsWith('en')) ||
-    null
-  );
-}
-
-try {
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
-    window.speechSynthesis.onvoiceschanged = () => {
-      cachedVoicesByAccent.US = getBestHumanEnglishVoice('US');
-      cachedVoicesByAccent.UK = getBestHumanEnglishVoice('UK');
-    };
-  }
-} catch {}
-
-// Helper: Speak English text or word with natural human-like pacing & voice
+// Helper: Speak English text or word using real human/neural audio (/api/speak) with instant fallback
 function speakEnglish(text, rate = 0.95, accent = 'US') {
-  if (!('speechSynthesis' in window) || !text) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  const voice = cachedVoicesByAccent[accent] || getBestHumanEnglishVoice(accent);
-  if (voice) {
-    cachedVoicesByAccent[accent] = voice;
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
-  } else {
-    utterance.lang = accent === 'UK' ? 'en-GB' : 'en-US';
-  }
-  utterance.rate = rate;
-  utterance.pitch = 1.02;
-  utterance.volume = 1.0;
-  window.speechSynthesis.speak(utterance);
+  speakHumanEnglish(text, rate, accent);
 }
 
 // Helper: Format seconds into MM:SS
