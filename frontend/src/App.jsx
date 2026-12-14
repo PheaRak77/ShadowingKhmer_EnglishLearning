@@ -2477,7 +2477,7 @@ export default function App() {
 
         <div
           key={`${activeScreen}-${currentLesson?.id || 0}`}
-          className="animate-fade-in-up space-y-5 sm:space-y-6"
+          className="animate-fade-in space-y-5 sm:space-y-6"
         >
           {activeScreen === 'admin' && isAdmin ? (
             <Suspense
@@ -2549,10 +2549,10 @@ export default function App() {
           ) : (
             <>
             {/* =========================================================
-                IMAGE-1 STYLE WORKSPACE SUB-HEADER BAR
-                (Back + Lesson Title | Mode Segmented Pill | New Video + Timer)
+                IMAGE-1 STYLE STICKY WORKSPACE SUB-HEADER BAR
+                (Back + Lesson Title | 4-Button Mode Dock | Paste Link + Timer)
             ========================================================= */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div className="sticky top-14 sm:top-[60px] z-[25] -mx-3 px-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 -mt-2 sm:-mt-3 py-2 sm:py-2.5 bg-[#FAF9F6]/95 sm:backdrop-blur-md border-b border-slate-200/70 [transform:translateZ(0)] flex flex-wrap items-center justify-between gap-2 sm:gap-3">
               {/* Left: Clean Back Arrow + Lesson Title */}
               <div className="flex items-center gap-2.5 min-w-0 flex-1 sm:flex-initial sm:max-w-[36%]">
                 <button
