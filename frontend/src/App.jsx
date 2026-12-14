@@ -177,12 +177,14 @@ function getBestHumanEnglishVoice(accent = 'US') {
   );
 }
 
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  window.speechSynthesis.onvoiceschanged = () => {
-    cachedVoicesByAccent.US = getBestHumanEnglishVoice('US');
-    cachedVoicesByAccent.UK = getBestHumanEnglishVoice('UK');
-  };
-}
+try {
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedVoicesByAccent.US = getBestHumanEnglishVoice('US');
+      cachedVoicesByAccent.UK = getBestHumanEnglishVoice('UK');
+    };
+  }
+} catch {}
 
 // Helper: Speak English text or word with natural human-like pacing & voice
 function speakEnglish(text, rate = 0.95, accent = 'US') {

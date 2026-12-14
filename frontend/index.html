@@ -95,6 +95,28 @@
       html.dark .sk-boot-wrap { background: #262624; }
       html.dark .sk-apple-spinner { color: #faf9f5; }
       html.dark .sk-apple-pct { color: #c2c0b6; }
+      .sk-boot-help {
+        display: none;
+        margin-top: 10px;
+        max-width: 300px;
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.5;
+        color: #5e5d59;
+      }
+      html.dark .sk-boot-help { color: #c2c0b6; }
+      .sk-boot-btn {
+        margin-top: 10px;
+        padding: 8px 16px;
+        border: 0;
+        border-radius: 9999px;
+        background: #d97757;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .sk-boot-btn:hover { opacity: 0.92; }
     </style>
   </head>
   <body class="bg-[#FAF9F6] text-slate-900 antialiased">
@@ -116,13 +138,37 @@
           <span style="transform: rotate(330deg); animation-delay: 0s;"></span>
         </div>
         <div id="sk-boot-pct" class="sk-apple-pct">0%</div>
+        <div id="sk-boot-help" class="sk-boot-help">
+          <div id="sk-boot-msg">
+            Taking longer than usual to load. Please check your connection or browser extensions, then tap Reload.
+          </div>
+          <button type="button" id="sk-boot-reload" class="sk-boot-btn">Reload Page</button>
+        </div>
       </div>
     </div>
     <script>
       (function () {
         var el = document.getElementById('sk-boot-pct');
+        var helpEl = document.getElementById('sk-boot-help');
+        var msgEl = document.getElementById('sk-boot-msg');
+        var reloadBtn = document.getElementById('sk-boot-reload');
         var pct = 8;
         window.__skBootPercent = pct;
+
+        function forceFreshReload() {
+          try {
+            var u = new URL(window.location.href);
+            u.searchParams.set('_r', String(Date.now()));
+            window.location.replace(u.toString());
+          } catch (e) {
+            window.location.reload();
+          }
+        }
+
+        if (reloadBtn) {
+          reloadBtn.addEventListener('click', forceFreshReload);
+        }
+
         var timer = setInterval(function () {
           if (!document.getElementById('sk-boot-pct')) {
             clearInterval(timer);
@@ -132,6 +178,43 @@
           window.__skBootPercent = pct;
           el.textContent = pct + '%';
         }, 70);
+
+        function showBootFallback(reason) {
+          if (!document.getElementById('sk-boot-pct')) return;
+          if (msgEl && reason) msgEl.textContent = reason;
+          if (helpEl) helpEl.style.display = 'block';
+        }
+
+        window.addEventListener(
+          'error',
+          function (ev) {
+            if (!document.getElementById('sk-boot-pct')) return;
+            var target = ev && ev.target;
+            var isScriptEl = target && target.tagName === 'SCRIPT';
+            var isAssetScript = isScriptEl && target.src && target.src.indexOf('/assets/') !== -1;
+            var isRuntimeError = !target || target === window;
+            if (!isScriptEl && !isRuntimeError) return;
+            if (isAssetScript) {
+              try {
+                if (!sessionStorage.getItem('sk_chunk_reload')) {
+                  sessionStorage.setItem('sk_chunk_reload', '1');
+                  forceFreshReload();
+                  return;
+                }
+              } catch (e) {}
+            }
+            showBootFallback(
+              'A browser extension, cached file, or network block prevented the app script from starting.'
+            );
+          },
+          true
+        );
+
+        setTimeout(function () {
+          showBootFallback(
+            'Still loading… Try disabling ad-blockers/extensions or tap Reload below.'
+          );
+        }, 7000);
       })();
     </script>
     <script type="module" src="/src/main.jsx"></script>

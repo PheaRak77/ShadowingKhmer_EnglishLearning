@@ -10,7 +10,13 @@ const storedUser = (() => {
   }
 })();
 
-const storedToken = localStorage.getItem('sk_token') || null;
+const storedToken = (() => {
+  try {
+    return localStorage.getItem('sk_token') || null;
+  } catch {
+    return null;
+  }
+})();
 
 export const initialState = {
   auth: {
