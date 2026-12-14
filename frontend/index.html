@@ -155,7 +155,14 @@
         var pct = 8;
         window.__skBootPercent = pct;
 
-        function forceFreshReload() {
+        function forceFreshReload(clearCache) {
+          try {
+            sessionStorage.removeItem('sk_chunk_reload');
+            if (clearCache) {
+              localStorage.removeItem('sk_library_cache_v1');
+              localStorage.removeItem('sk_guest_history');
+            }
+          } catch (e) {}
           try {
             var u = new URL(window.location.href);
             u.searchParams.set('_r', String(Date.now()));
@@ -166,7 +173,9 @@
         }
 
         if (reloadBtn) {
-          reloadBtn.addEventListener('click', forceFreshReload);
+          reloadBtn.addEventListener('click', function () {
+            forceFreshReload(true);
+          });
         }
 
         var timer = setInterval(function () {
@@ -191,30 +200,52 @@
             if (!document.getElementById('sk-boot-pct')) return;
             var target = ev && ev.target;
             var isScriptEl = target && target.tagName === 'SCRIPT';
+            var isPreloadEl =
+              target &&
+              target.tagName === 'LINK' &&
+              (target.rel === 'modulepreload' || target.rel === 'stylesheet') &&
+              target.href &&
+              target.href.indexOf('/assets/') !== -1;
             var isAssetScript = isScriptEl && target.src && target.src.indexOf('/assets/') !== -1;
             var isRuntimeError = !target || target === window;
-            if (!isScriptEl && !isRuntimeError) return;
-            if (isAssetScript) {
+            if (!isScriptEl && !isPreloadEl && !isRuntimeError) return;
+            if (isAssetScript || isPreloadEl) {
               try {
                 if (!sessionStorage.getItem('sk_chunk_reload')) {
                   sessionStorage.setItem('sk_chunk_reload', '1');
-                  forceFreshReload();
+                  forceFreshReload(false);
                   return;
                 }
               } catch (e) {}
             }
-            showBootFallback(
-              'A browser extension, cached file, or network block prevented the app script from starting.'
-            );
+            var detail =
+              (ev && ev.message) ||
+              (target && (target.src || target.href)) ||
+              'Script blocked or failed to load';
+            window.__skBootError = detail;
+            showBootFallback('Startup blocked (' + detail + '). Tap Reload below.');
           },
           true
         );
 
+        window.addEventListener('unhandledrejection', function (ev) {
+          if (!document.getElementById('sk-boot-pct')) return;
+          var reason = ev && ev.reason;
+          var detail = (reason && (reason.message || String(reason))) || 'Module promise rejected';
+          window.__skBootError = detail;
+          showBootFallback('Startup error (' + detail + '). Tap Reload below.');
+        });
+
         setTimeout(function () {
-          showBootFallback(
-            'Still loading… Try disabling ad-blockers/extensions or tap Reload below.'
-          );
-        }, 7000);
+          var diag =
+            window.__skBootError ||
+            (navigator.onLine === false
+              ? 'You appear to be offline.'
+              : 'Network or browser extension delayed loading (' +
+                (window.__skBootStage || 'downloading app') +
+                ').');
+          showBootFallback(diag + ' Tap Reload below.');
+        }, 10000);
       })();
     </script>
     <script type="module" src="/src/main.jsx"></script>
