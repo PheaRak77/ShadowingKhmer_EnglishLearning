@@ -266,7 +266,7 @@ const TranscriptRow = memo(function TranscriptRow({
         )}
 
         {isKhmerShown && sentence.khmer_text && (
-          <div className="khmer-pill mt-2 px-2.5 py-1.5 rounded-xl bg-amber-50/75 border border-amber-200/60 text-slate-700 text-xs khmer-text leading-relaxed">
+          <div className="khmer-pill mt-2 px-3 py-2 rounded-xl bg-amber-50/75 border border-amber-200/60 text-slate-800 text-[14px] sm:text-[15px] font-medium khmer-text leading-relaxed">
             {sentence.khmer_text}
           </div>
         )}

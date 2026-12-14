@@ -472,7 +472,7 @@ export default function GrammarCourse({ onSpeak }) {
             </p>
           )}
           {showKm && (
-            <p className="text-xs sm:text-sm text-slate-600 khmer-text bg-amber-50/60 border border-amber-100 rounded-xl px-3.5 py-2.5 leading-relaxed">
+            <p className="text-[13.5px] sm:text-[15px] text-slate-600 khmer-text bg-amber-50/60 border border-amber-100 rounded-xl px-3.5 py-2.5 leading-relaxed">
               {activeLesson.shortKm}
             </p>
           )}
@@ -518,7 +518,7 @@ export default function GrammarCourse({ onSpeak }) {
                       </div>
                     )}
                     {showKm && vItem.km && (
-                      <div className="text-xs text-slate-600 khmer-text leading-snug">
+                      <div className="text-[13.5px] sm:text-[14.5px] text-slate-600 khmer-text leading-snug">
                         {vItem.km}
                       </div>
                     )}
@@ -564,7 +564,7 @@ export default function GrammarCourse({ onSpeak }) {
                 </p>
               )}
               {showKm && (
-                <p className="text-xs sm:text-sm text-slate-600 khmer-text leading-relaxed">
+                <p className="text-[13.5px] sm:text-[15px] text-slate-600 khmer-text leading-relaxed">
                   {step.explanationKm}
                 </p>
               )}
@@ -672,7 +672,7 @@ export default function GrammarCourse({ onSpeak }) {
                   </p>
                 )}
                 {showKm && step.noteKm && (
-                  <p className="text-xs sm:text-sm text-slate-600 khmer-text leading-relaxed">
+                  <p className="text-[13.5px] sm:text-[15px] text-slate-600 khmer-text leading-relaxed">
                     {step.noteKm}
                   </p>
                 )}
@@ -696,7 +696,7 @@ export default function GrammarCourse({ onSpeak }) {
                           {ex.en}
                         </div>
                         {showKm && ex.km && (
-                          <div className="text-xs text-slate-500 khmer-text leading-relaxed">
+                          <div className="text-[13.5px] sm:text-[15px] text-slate-500 khmer-text leading-relaxed">
                             {ex.km}
                           </div>
                         )}
@@ -1350,7 +1350,7 @@ export default function GrammarCourse({ onSpeak }) {
                                 <p className="text-xs sm:text-[13px] text-slate-500 leading-relaxed line-clamp-2 sm:line-clamp-none">
                                   {lesson.shortEn}
                                 </p>
-                                <p className="text-[11px] sm:text-xs text-slate-400 khmer-text leading-relaxed line-clamp-2 sm:line-clamp-none">
+                                <p className="text-[13px] sm:text-[14px] text-slate-400 khmer-text leading-relaxed line-clamp-2 sm:line-clamp-none">
                                   {lesson.shortKm}
                                 </p>
 

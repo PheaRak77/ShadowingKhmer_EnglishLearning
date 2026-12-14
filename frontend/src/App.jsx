@@ -3106,7 +3106,7 @@ export default function App() {
                                     </span>
                                   )}
                                 </div>
-                                <div className="mt-1.5 text-sm font-semibold text-[#2563EB] khmer-text">
+                                <div className="mt-1.5 text-[15px] sm:text-base font-semibold text-[#2563EB] khmer-text">
                                   {item.khmer_meaning}
                                 </div>
                               </div>
@@ -3213,7 +3213,7 @@ export default function App() {
                             <div className="text-[11px] font-bold text-amber-800 uppercase tracking-wider mb-1 khmer-text">
                               ការពន្យល់ជាភាសាខ្មែរ (Khmer Explanation)
                             </div>
-                            <p className="text-xs sm:text-sm text-slate-800 khmer-text">
+                            <p className="text-[14px] sm:text-[15px] text-slate-800 khmer-text">
                               {g.explanation_km}
                             </p>
                           </div>
@@ -3223,7 +3223,7 @@ export default function App() {
                               <div className="text-xs sm:text-sm font-semibold text-slate-900">
                                 "{g.example_en}"
                               </div>
-                              <div className="text-xs sm:text-sm text-[#2563EB] khmer-text">
+                              <div className="text-[14px] sm:text-[15px] text-[#2563EB] khmer-text">
                                 {g.example_km}
                               </div>
                             </div>

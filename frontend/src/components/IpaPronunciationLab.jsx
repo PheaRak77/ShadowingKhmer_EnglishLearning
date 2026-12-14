@@ -397,7 +397,7 @@ export default function IpaPronunciationLab({ onSpeak, accent = 'US', onToggleAc
                       {activeSound.sampleIpa}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-500 khmer-text">{activeSound.sampleKm}</div>
+                  <div className="text-[13.5px] sm:text-sm text-slate-500 khmer-text">{activeSound.sampleKm}</div>
                 </div>
               </div>
 
@@ -421,7 +421,7 @@ export default function IpaPronunciationLab({ onSpeak, accent = 'US', onToggleAc
               <p className="text-xs text-slate-700 leading-relaxed font-medium">
                 {activeSound.mouthTipEn}
               </p>
-              <p className="text-xs text-slate-600 khmer-text leading-relaxed">
+              <p className="text-[13px] sm:text-sm text-slate-600 khmer-text leading-relaxed">
                 {activeSound.mouthTipKm}
               </p>
             </div>
@@ -443,7 +443,7 @@ export default function IpaPronunciationLab({ onSpeak, accent = 'US', onToggleAc
                       <span className="text-[11px] font-mono text-[#2563EB] font-semibold">
                         {w.ipa}
                       </span>
-                      <span className="text-xs text-slate-500 khmer-text">· {w.km}</span>
+                      <span className="text-[13px] sm:text-sm text-slate-500 khmer-text">· {w.km}</span>
                     </div>
                     <Volume2 className="w-4 h-4 text-[#2563EB] shrink-0" />
                   </div>
@@ -489,7 +489,7 @@ export default function IpaPronunciationLab({ onSpeak, accent = 'US', onToggleAc
                   <div className="text-xs sm:text-sm font-semibold text-slate-900">
                     {activeSound.sentence.en}
                   </div>
-                  <div className="text-xs text-slate-500 khmer-text">{activeSound.sentence.km}</div>
+                  <div className="text-[13.5px] sm:text-sm text-slate-500 khmer-text">{activeSound.sentence.km}</div>
                 </div>
                 <button
                   type="button"
@@ -507,3 +507,4 @@ export default function IpaPronunciationLab({ onSpeak, accent = 'US', onToggleAc
     </div>
   );
 }
+

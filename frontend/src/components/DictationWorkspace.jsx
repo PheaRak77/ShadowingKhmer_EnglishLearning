@@ -272,7 +272,7 @@ function DictationWorkspace({ activeSentence, onPlayClip, onSpeakSlow, onJumpSen
 
       {/* Optional Khmer Meaning Hint */}
       {showHint && activeSentence.khmer_text && (
-        <div className="px-3.5 py-2.5 rounded-xl bg-amber-50/75 border border-amber-200/70 text-xs sm:text-sm text-slate-800 khmer-text animate-fade-in">
+        <div className="px-3.5 py-2.5 rounded-xl bg-amber-50/75 border border-amber-200/70 text-[14px] sm:text-[15px] text-slate-800 khmer-text animate-fade-in">
           <span className="font-bold text-amber-800 mr-1.5">ខ្មែរ:</span>
           {activeSentence.khmer_text}
         </div>
@@ -565,7 +565,7 @@ function DictationWorkspace({ activeSentence, onPlayClip, onSpeakSlow, onJumpSen
               </div>
 
               {activeSentence.khmer_text && (
-                <div className="pt-2 border-t border-slate-200/70 text-xs text-slate-600 khmer-text">
+                <div className="pt-2 border-t border-slate-200/70 text-[14px] sm:text-[15px] text-slate-600 khmer-text">
                   {activeSentence.khmer_text}
                 </div>
               )}
@@ -601,3 +601,4 @@ function DictationWorkspace({ activeSentence, onPlayClip, onSpeakSlow, onJumpSen
 }
 
 export default memo(DictationWorkspace);
+

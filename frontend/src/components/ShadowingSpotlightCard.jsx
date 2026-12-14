@@ -371,7 +371,7 @@ function ShadowingSpotlightCard({
           {/* Khmer Translation Pill */}
           {showSpotlightKhmer && activeSentence.khmer_text && (
             <div className="pt-0.5 flex justify-center">
-              <div className="khmer-pill inline-block max-w-xl px-4 py-2 rounded-2xl bg-amber-50/75 border border-amber-200/70 text-slate-800 text-xs sm:text-sm font-medium khmer-text leading-relaxed">
+              <div className="khmer-pill inline-block max-w-xl px-4 py-2 rounded-2xl bg-amber-50/75 border border-amber-200/70 text-slate-800 text-[15px] sm:text-[17px] font-medium khmer-text leading-relaxed">
                 {activeSentence.khmer_text}
               </div>
             </div>
