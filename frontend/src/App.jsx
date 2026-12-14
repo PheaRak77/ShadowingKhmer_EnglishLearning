@@ -367,12 +367,12 @@ export default function App() {
       if (bootSettled || cancelled) return;
       bootSettled = true;
       const elapsed = Date.now() - bootStart;
-      const delay = Math.max(0, 220 - elapsed);
+      const delay = Math.max(0, 120 - elapsed);
       setTimeout(() => {
         if (!cancelled) dispatch({ type: 'APP_INIT_DONE' });
       }, delay);
     };
-    const maxSplashTimer = setTimeout(finishBoot, 950);
+    const maxSplashTimer = setTimeout(finishBoot, 650);
 
     const fetchPublicLibrary = async (attempt = 0) => {
       if (cancelled) return;

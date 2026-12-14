@@ -34,11 +34,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap"
-    />
-    <link
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
       media="print"
@@ -183,7 +178,8 @@
             clearInterval(timer);
             return;
           }
-          pct = Math.min(78, pct + (pct < 45 ? 9 : 4));
+          var step = pct < 55 ? 8 : pct < 85 ? 3 : 1;
+          pct = Math.min(96, pct + step);
           window.__skBootPercent = pct;
           el.textContent = pct + '%';
         }, 70);
@@ -223,7 +219,7 @@
               (target && (target.src || target.href)) ||
               'Script blocked or failed to load';
             window.__skBootError = detail;
-            showBootFallback('Startup blocked (' + detail + '). Tap Reload below.');
+            showBootFallback('Connection interrupted. Tap Reload below.');
           },
           true
         );
@@ -233,19 +229,16 @@
           var reason = ev && ev.reason;
           var detail = (reason && (reason.message || String(reason))) || 'Module promise rejected';
           window.__skBootError = detail;
-          showBootFallback('Startup error (' + detail + '). Tap Reload below.');
+          showBootFallback('Connection interrupted. Tap Reload below.');
         });
 
         setTimeout(function () {
-          var diag =
-            window.__skBootError ||
-            (navigator.onLine === false
-              ? 'You appear to be offline.'
-              : 'Network or browser extension delayed loading (' +
-                (window.__skBootStage || 'downloading app') +
-                ').');
-          showBootFallback(diag + ' Tap Reload below.');
-        }, 10000);
+          if (navigator.onLine === false) {
+            showBootFallback('You appear to be offline. Check your connection and tap Reload.');
+          } else {
+            showBootFallback('Taking a moment to connect. Tap Reload to refresh.');
+          }
+        }, 15000);
       })();
     </script>
     <script type="module" src="/src/main.jsx"></script>
