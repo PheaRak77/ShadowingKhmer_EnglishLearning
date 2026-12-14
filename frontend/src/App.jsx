@@ -47,6 +47,7 @@ import {
   ListVideo,
   ShieldCheck,
   ArrowUp,
+  AudioLines,
 } from 'lucide-react';
 import { useAppContext } from './reducer/appReducer.js';
 import AllLessonsLibrary from './components/AllLessonsLibrary.jsx';
@@ -76,6 +77,7 @@ const AuthForm = lazy(() => import('./components/AuthForm.jsx'));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard.jsx'));
 const GrammarCourse = lazy(() => import('./components/GrammarCourse.jsx'));
 const StudentProgress = lazy(() => import('./components/StudentProgress.jsx'));
+const IpaPronunciationLab = lazy(() => import('./components/IpaPronunciationLab.jsx'));
 
 function GoogleIcon({ className = 'w-4 h-4' }) {
   return (
@@ -1890,6 +1892,19 @@ export default function App() {
                 <span>Grammar</span>
               </button>
 
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'ipaLab' })}
+                className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                  activeScreen === 'ipaLab'
+                    ? 'bg-white text-slate-900 font-semibold shadow-sm'
+                    : 'font-medium text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <AudioLines className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                <span>IPA</span>
+              </button>
+
               <div className="h-3.5 w-px bg-slate-300/60 mx-0.5 shrink-0" />
 
               <button
@@ -2344,6 +2359,16 @@ export default function App() {
                   },
                 },
                 {
+                  id: 'ipaLab',
+                  label: 'IPA Pronunciation',
+                  meta: '44 sounds',
+                  isActive: activeScreen === 'ipaLab',
+                  onClick: () => {
+                    dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                    dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'ipaLab' });
+                  },
+                },
+                {
                   id: 'saved',
                   label: 'Saved Videos',
                   meta: activeLessonsList.length > 0 ? String(activeLessonsList.length) : null,
@@ -2553,6 +2578,9 @@ export default function App() {
                   dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'grammarCourse' })
                 }
                 onOpenVocabulary={() => handleSelectPracticeMode('vocabulary')}
+                onOpenIpa={() =>
+                  dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'ipaLab' })
+                }
               />
             </Suspense>
           ) : activeScreen === 'library' ? (
@@ -2569,6 +2597,27 @@ export default function App() {
               }
             >
               <GrammarCourse onSpeak={(text) => speakEnglish(text, playbackRate, shadowing.accent)} />
+            </Suspense>
+          ) : activeScreen === 'ipaLab' ? (
+            <Suspense
+              fallback={
+                <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
+                  <AppleSpinner size="lg" showPercent className="text-slate-700" label="Loading IPA Pronunciation" />
+                </div>
+              }
+            >
+              <IpaPronunciationLab
+                onSpeak={(text, rate) =>
+                  speakEnglish(text, rate || playbackRate, shadowing.accent)
+                }
+                accent={shadowing.accent}
+                onToggleAccent={() =>
+                  dispatch({
+                    type: 'SHADOWING_UPDATE',
+                    payload: { accent: shadowing.accent === 'US' ? 'UK' : 'US' },
+                  })
+                }
+              />
             </Suspense>
           ) : (
             <>

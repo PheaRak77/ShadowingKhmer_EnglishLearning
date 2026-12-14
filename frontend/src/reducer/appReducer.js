@@ -196,6 +196,22 @@ export const initialState = {
       }
     })(),
   },
+  ipaLab: {
+    activeCategory: 'all', // 'all' | 'vowels' | 'diphthongs' | 'consonants'
+    selectedSoundId: 'i-long',
+    slowMode: false,
+    practicedSoundIds: (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('sk_ipa_practiced') || '[]');
+        return Array.isArray(saved) ? saved : [];
+      } catch {
+        return [];
+      }
+    })(),
+    isQuizMode: false,
+    quizIndex: 0,
+    quizAnswers: {},
+  },
   playerSize: 'medium', // 'compact' | 'medium' | 'large'
   shadowing: {
     isPlaying: false,
@@ -1882,6 +1898,105 @@ export function appReducer(state, action) {
         },
       };
     }
+
+    // --- IPA PRONUNCIATION SKILL LAB ACTIONS ---
+    case 'IPA_SET_CATEGORY':
+      return {
+        ...state,
+        ipaLab: {
+          ...state.ipaLab,
+          activeCategory: action.payload || 'all',
+        },
+      };
+
+    case 'IPA_SELECT_SOUND':
+      return {
+        ...state,
+        ipaLab: {
+          ...state.ipaLab,
+          selectedSoundId: action.payload,
+          isQuizMode: false,
+        },
+      };
+
+    case 'IPA_TOGGLE_SLOW':
+      return {
+        ...state,
+        ipaLab: {
+          ...state.ipaLab,
+          slowMode: !state.ipaLab.slowMode,
+        },
+      };
+
+    case 'IPA_PRACTICE_SOUND': {
+      const soundId = action.payload;
+      const existing = state.ipaLab.practicedSoundIds || [];
+      const isNew = soundId && !existing.includes(soundId);
+      const updated = isNew ? [...existing, soundId] : existing;
+      if (isNew) {
+        try {
+          localStorage.setItem('sk_ipa_practiced', JSON.stringify(updated));
+        } catch {}
+      }
+      return {
+        ...state,
+        progressStats: addActivityXp(state.progressStats, state.auth.user?.id, isNew ? 10 : 2, 'ipa'),
+        ipaLab: {
+          ...state.ipaLab,
+          practicedSoundIds: updated,
+        },
+      };
+    }
+
+    case 'IPA_TOGGLE_QUIZ':
+      return {
+        ...state,
+        ipaLab: {
+          ...state.ipaLab,
+          isQuizMode:
+            typeof action.payload === 'boolean' ? action.payload : !state.ipaLab.isQuizMode,
+        },
+      };
+
+    case 'IPA_ANSWER_QUIZ': {
+      const { index, optionIndex, isCorrect } = action.payload || {};
+      const alreadyAnswered = state.ipaLab.quizAnswers?.[index] !== undefined;
+      return {
+        ...state,
+        progressStats:
+          !alreadyAnswered && isCorrect
+            ? addActivityXp(state.progressStats, state.auth.user?.id, 15, 'ipa')
+            : !alreadyAnswered
+            ? addActivityXp(state.progressStats, state.auth.user?.id, 3, 'ipa')
+            : state.progressStats,
+        ipaLab: {
+          ...state.ipaLab,
+          quizAnswers: {
+            ...state.ipaLab.quizAnswers,
+            [index]: optionIndex,
+          },
+        },
+      };
+    }
+
+    case 'IPA_SET_QUIZ_INDEX':
+      return {
+        ...state,
+        ipaLab: {
+          ...state.ipaLab,
+          quizIndex: Math.max(0, Number(action.payload || 0)),
+        },
+      };
+
+    case 'IPA_RESET_QUIZ':
+      return {
+        ...state,
+        ipaLab: {
+          ...state.ipaLab,
+          quizIndex: 0,
+          quizAnswers: {},
+        },
+      };
 
     default:
       return state;

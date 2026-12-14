@@ -9,6 +9,7 @@ import {
   Headphones,
   BookOpen,
   GraduationCap,
+  AudioLines,
   ArrowRight,
   Sparkles,
   CheckCircle2,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAppContext } from '../reducer/appReducer.js';
 import { ENGLISH_LEVELS, computeStudentProgressSummary } from '../utils/studentLevel.js';
+import { GRAMMAR_LESSONS } from '../data/grammarCourseData.js';
 
 const SKILL_ICON_META = {
   shadowing: {
@@ -34,6 +36,10 @@ const SKILL_ICON_META = {
     icon: GraduationCap,
     colorClass: 'text-rose-600',
   },
+  ipa: {
+    icon: AudioLines,
+    colorClass: 'text-teal-600',
+  },
 };
 
 const HEATMAP_CELL_STYLES = {
@@ -44,7 +50,12 @@ const HEATMAP_CELL_STYLES = {
   4: 'bg-[#2563EB] border border-[#2563EB]',
 };
 
-export default function StudentProgress({ onStartShadowing, onOpenGrammar, onOpenVocabulary }) {
+export default function StudentProgress({
+  onStartShadowing,
+  onOpenGrammar,
+  onOpenVocabulary,
+  onOpenIpa,
+}) {
   const { state, dispatch } = useAppContext();
   const {
     auth,
@@ -86,7 +97,7 @@ export default function StudentProgress({ onStartShadowing, onOpenGrammar, onOpe
       summary.totalXp
     } XP\n🔥 ${summary.dayStreak} Day Streak · 📚 ${summary.savedWordsCount} Saved Words · 📖 ${
       summary.grammarDoneCount
-    }/48 Grammar Lessons`;
+    }/${GRAMMAR_LESSONS.length} Grammar Lessons`;
 
     try {
       if (navigator.clipboard?.writeText) {
@@ -490,9 +501,16 @@ export default function StudentProgress({ onStartShadowing, onOpenGrammar, onOpe
                   onClick: onStartShadowing,
                 },
                 {
+                  label: 'Practice IPA Pronunciation',
+                  xp: '+10–15 XP / sound & quiz',
+                  stat: `${state.ipaLab?.practicedSoundIds?.length || 0}/44 sounds`,
+                  icon: AudioLines,
+                  onClick: onOpenIpa,
+                },
+                {
                   label: 'Complete Grammar lessons',
                   xp: '+50 XP / lesson',
-                  stat: `${summary.grammarDoneCount}/48 done`,
+                  stat: `${summary.grammarDoneCount}/${GRAMMAR_LESSONS.length} done`,
                   icon: GraduationCap,
                   onClick: onOpenGrammar,
                 },

@@ -74,6 +74,7 @@ const SKILL_DEFS = [
   { id: 'dictation', label: 'Dictation', labelKm: 'ស្តាប់និងសរសេរ' },
   { id: 'vocabulary', label: 'Vocabulary', labelKm: 'ពាក្យសព្ទ' },
   { id: 'grammar', label: 'Grammar', labelKm: 'វេយ្យាករណ៍' },
+  { id: 'ipa', label: 'IPA Pronunciation', labelKm: 'ការបញ្ចេញសំឡេង IPA' },
 ];
 
 function formatDateKey(dt) {
