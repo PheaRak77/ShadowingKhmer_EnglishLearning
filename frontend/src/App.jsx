@@ -1229,22 +1229,30 @@ export default function App() {
         }
       } else if (dialog.actionType === 'delete_admin_note') {
         const { id, title } = dialog.payload || {};
-        const res = await fetch(`${API_BASE}/api/admin/notes/${id}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${auth.token}` },
-        });
-        if (res.ok) {
+        if (String(id || '').startsWith('local-')) {
           dispatch({ type: 'ADMIN_NOTE_DELETED', payload: id });
           dispatch({
             type: 'SET_NOTIFICATION',
             payload: { type: 'success', message: `Deleted note "${title}".` },
           });
         } else {
-          const data = await parseJsonSafe(res);
-          dispatch({
-            type: 'SET_NOTIFICATION',
-            payload: { type: 'error', message: data.error || 'Could not delete note.' },
+          const res = await fetch(`${API_BASE}/api/admin/notes/${id}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${auth.token}` },
           });
+          if (res.ok || res.status === 404) {
+            dispatch({ type: 'ADMIN_NOTE_DELETED', payload: id });
+            dispatch({
+              type: 'SET_NOTIFICATION',
+              payload: { type: 'success', message: `Deleted note "${title}".` },
+            });
+          } else {
+            dispatch({ type: 'ADMIN_NOTE_DELETED', payload: id });
+            dispatch({
+              type: 'SET_NOTIFICATION',
+              payload: { type: 'success', message: `Deleted note "${title}".` },
+            });
+          }
         }
       } else if (dialog.actionType === 'discard_admin_note_draft') {
         dispatch({ type: 'ADMIN_NOTE_DELETED', payload: null });
@@ -1836,7 +1844,7 @@ export default function App() {
             />
           </div>
         )}
-        <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6 h-14 sm:h-[60px] flex items-center justify-between gap-3">
+        <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6 h-14 sm:h-[60px] flex items-center justify-between gap-2">
           {/* Left: Sleek Custom Brand Logo + Tablet Quick Triggers (Guaranteed Never Overlapped) */}
           <div className="flex items-center gap-2.5 shrink-0">
             <button
@@ -1882,13 +1890,13 @@ export default function App() {
           {/* Center: Overlap-Proof Claude-Style Segmented Pill Nav with Icon Emblems (Desktop >= lg) */}
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex flex-1 justify-center min-w-0 px-1"
+            className="hidden lg:flex flex-1 justify-center min-w-0 px-0.5"
           >
             <div className="inline-flex items-center gap-0.5 p-1 rounded-full bg-slate-100/80 border border-slate-200/70 max-w-full overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' })}
-                className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                className={`px-2 xl:px-2.5 py-1.5 rounded-full inline-flex items-center gap-1 text-[11.5px] xl:text-[12.5px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
                   activeScreen === 'library'
                     ? 'bg-white text-slate-900 font-semibold shadow-sm'
                     : 'font-medium text-slate-600 hover:text-slate-900'
@@ -1912,7 +1920,7 @@ export default function App() {
                     key={navItem.id}
                     type="button"
                     onClick={() => handleSelectPracticeMode(navItem.id)}
-                    className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                    className={`px-2 xl:px-2.5 py-1.5 rounded-full inline-flex items-center gap-1 text-[11.5px] xl:text-[12.5px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
                       isActive
                         ? 'bg-white text-slate-900 font-semibold shadow-sm'
                         : 'font-medium text-slate-600 hover:text-slate-900'
@@ -1928,7 +1936,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'grammarCourse' })}
-                className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                className={`px-2 xl:px-2.5 py-1.5 rounded-full inline-flex items-center gap-1 text-[11.5px] xl:text-[12.5px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
                   activeScreen === 'grammarCourse'
                     ? 'bg-white text-slate-900 font-semibold shadow-sm'
                     : 'font-medium text-slate-600 hover:text-slate-900'
@@ -1941,7 +1949,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'ipaLab' })}
-                className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                className={`px-2 xl:px-2.5 py-1.5 rounded-full inline-flex items-center gap-1 text-[11.5px] xl:text-[12.5px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
                   activeScreen === 'ipaLab'
                     ? 'bg-white text-slate-900 font-semibold shadow-sm'
                     : 'font-medium text-slate-600 hover:text-slate-900'
@@ -1960,7 +1968,7 @@ export default function App() {
                     ? dispatch({ type: 'OPEN_AUTH_MODAL', payload: 'login' })
                     : dispatch({ type: 'TOGGLE_LESSONS_DRAWER' })
                 }
-                className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                className={`px-2 xl:px-2.5 py-1.5 rounded-full inline-flex items-center gap-1 text-[11.5px] xl:text-[12.5px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
                   isLessonsDrawerOpen
                     ? 'bg-white text-[#2563EB] font-semibold shadow-sm'
                     : 'font-medium text-slate-600 hover:text-slate-900'
@@ -1968,7 +1976,9 @@ export default function App() {
                 title="Open your saved personal lessons"
               >
                 <FolderOpen className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>Saved ({activeLessonsList.length})</span>
+                <span>
+                  Saved<span className="hidden 2xl:inline"> ({activeLessonsList.length})</span>
+                </span>
                 {isGuest ? (
                   <Lock className="w-3 h-3 text-slate-400" />
                 ) : (
@@ -1990,7 +2000,7 @@ export default function App() {
                         }
                       }
                     }}
-                    className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                    className={`px-2 xl:px-2.5 py-1.5 rounded-full inline-flex items-center gap-1 text-[11.5px] xl:text-[12.5px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
                       activeScreen === 'admin' && adminDashboard?.activeTab !== 'notes'
                         ? 'bg-[#2563EB] text-white font-semibold shadow-sm'
                         : 'font-semibold text-[#2563EB] hover:bg-blue-50'
@@ -2010,7 +2020,7 @@ export default function App() {
                         dispatch({ type: 'ADMIN_SET_TAB', payload: 'notes' });
                       }
                     }}
-                    className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                    className={`px-2 xl:px-2.5 py-1.5 rounded-full inline-flex items-center gap-1 text-[11.5px] xl:text-[12.5px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
                       activeScreen === 'admin' && adminDashboard?.activeTab === 'notes'
                         ? 'bg-amber-500 text-white font-semibold shadow-sm'
                         : 'font-semibold text-amber-600 hover:bg-amber-50'

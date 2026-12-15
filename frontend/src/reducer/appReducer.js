@@ -18,6 +18,23 @@ const storedToken = (() => {
   }
 })();
 
+function loadLocalAdminNotes(userId) {
+  if (!userId) return [];
+  try {
+    const raw = JSON.parse(localStorage.getItem(`sk_admin_notes_v1_${userId}`) || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalAdminNotes(userId, notes) {
+  if (!userId || !Array.isArray(notes)) return;
+  try {
+    localStorage.setItem(`sk_admin_notes_v1_${userId}`, JSON.stringify(notes));
+  } catch {}
+}
+
 export const initialState = {
   auth: {
     user: storedUser,
@@ -559,9 +576,27 @@ export function appReducer(state, action) {
 
     case 'ADMIN_LOAD_SUCCESS': {
       const sl = action.payload.studentLimit || state.adminDashboard.studentLimit;
-      const incomingNotes = Array.isArray(action.payload.notes)
-        ? action.payload.notes
-        : state.adminDashboard.notes || [];
+      const serverNotes = Array.isArray(action.payload.notes) ? action.payload.notes : null;
+      const localNotes = loadLocalAdminNotes(state.auth.user?.id);
+      const mergedMap = new Map();
+      [...(serverNotes || []), ...localNotes].forEach((n) => {
+        if (!n || n.id === undefined || n.id === null) return;
+        const prev = mergedMap.get(String(n.id));
+        if (!prev) {
+          mergedMap.set(String(n.id), n);
+        } else {
+          const prevTime = new Date(prev.updated_at || prev.created_at || 0).getTime();
+          const curTime = new Date(n.updated_at || n.created_at || 0).getTime();
+          if (curTime > prevTime) mergedMap.set(String(n.id), n);
+        }
+      });
+      const incomingNotes = Array.from(mergedMap.values()).sort((a, b) => {
+        if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+        return new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0);
+      });
+      if (incomingNotes.length > 0) {
+        saveLocalAdminNotes(state.auth.user?.id, incomingNotes);
+      }
       const firstNote = incomingNotes[0] || null;
       const hasExistingSelection =
         state.adminDashboard.activeNoteId === 'new' ||
@@ -834,10 +869,11 @@ export function appReducer(state, action) {
         };
       }
       const existing = state.adminDashboard.notes || [];
-      const merged = [saved, ...existing.filter((n) => n.id !== saved.id)].sort((a, b) => {
+      const merged = [saved, ...existing.filter((n) => String(n.id) !== String(saved.id))].sort((a, b) => {
         if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
         return new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0);
       });
+      saveLocalAdminNotes(state.auth.user?.id, merged);
       return {
         ...state,
         adminDashboard: {
@@ -868,7 +904,10 @@ export function appReducer(state, action) {
 
     case 'ADMIN_NOTE_DELETED': {
       const deletedId = action.payload;
-      const remaining = (state.adminDashboard.notes || []).filter((n) => n.id !== deletedId);
+      const remaining = (state.adminDashboard.notes || []).filter(
+        (n) => String(n.id) !== String(deletedId)
+      );
+      saveLocalAdminNotes(state.auth.user?.id, remaining);
       const nextNote = remaining[0] || null;
       return {
         ...state,
