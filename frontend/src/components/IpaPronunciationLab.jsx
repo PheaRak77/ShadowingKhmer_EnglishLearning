@@ -88,7 +88,20 @@ export default function IpaPronunciationLab({ onSpeak, accent = 'US', onToggleAc
             {answeredCount > 0 && (
               <button
                 type="button"
-                onClick={() => dispatch({ type: 'IPA_RESET_QUIZ' })}
+                onClick={() =>
+                  dispatch({
+                    type: 'OPEN_CONFIRM_DIALOG',
+                    payload: {
+                      variant: 'warning',
+                      title: 'Reset IPA Sound Quiz?',
+                      message: 'Clear your current IPA quiz answers and restart from Question 1?',
+                      khmerMessage: 'តើអ្នកចង់លុបចម្លើយតេស្ត IPA ហើយចាប់ផ្តើមម្តងទៀតមែនទេ?',
+                      confirmText: 'Yes, Reset',
+                      cancelText: 'Cancel',
+                      actionType: 'reset_ipa_quiz',
+                    },
+                  })
+                }
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />

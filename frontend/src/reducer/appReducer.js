@@ -125,6 +125,19 @@ export const initialState = {
       tags: '',
       isPublic: true,
     },
+    notes: [],
+    notesLoaded: false,
+    savingNote: false,
+    activeNoteId: null,
+    mobileNoteView: 'list', // 'list' | 'editor'
+    noteEditor: {
+      id: null,
+      title: '',
+      content: '',
+      color: 'default',
+      pinned: false,
+      dirty: false,
+    },
   },
   lessonsList: [],
   studentQuota: null,
@@ -525,6 +538,9 @@ export function appReducer(state, action) {
 
     // --- SCREEN & ADMIN DASHBOARD ACTIONS ---
     case 'SET_ACTIVE_SCREEN':
+      if (action.payload === 'admin' && state.auth.user?.role !== 'admin') {
+        return state;
+      }
       return {
         ...state,
         activeScreen: action.payload,
@@ -543,6 +559,16 @@ export function appReducer(state, action) {
 
     case 'ADMIN_LOAD_SUCCESS': {
       const sl = action.payload.studentLimit || state.adminDashboard.studentLimit;
+      const incomingNotes = Array.isArray(action.payload.notes)
+        ? action.payload.notes
+        : state.adminDashboard.notes || [];
+      const firstNote = incomingNotes[0] || null;
+      const hasExistingSelection =
+        state.adminDashboard.activeNoteId === 'new' ||
+        incomingNotes.some((n) => n.id === state.adminDashboard.activeNoteId);
+      const nextActiveNote = hasExistingSelection
+        ? incomingNotes.find((n) => n.id === state.adminDashboard.activeNoteId) || null
+        : firstNote;
       return {
         ...state,
         adminDashboard: {
@@ -551,6 +577,32 @@ export function appReducer(state, action) {
           stats: action.payload.stats,
           users: action.payload.users || [],
           lessons: action.payload.lessons || [],
+          notes: incomingNotes,
+          notesLoaded: true,
+          activeNoteId:
+            state.adminDashboard.activeNoteId === 'new'
+              ? 'new'
+              : nextActiveNote?.id || null,
+          noteEditor:
+            state.adminDashboard.activeNoteId === 'new' || state.adminDashboard.noteEditor?.dirty
+              ? state.adminDashboard.noteEditor
+              : nextActiveNote
+              ? {
+                  id: nextActiveNote.id,
+                  title: nextActiveNote.title || '',
+                  content: nextActiveNote.content || '',
+                  color: nextActiveNote.color || 'default',
+                  pinned: Boolean(nextActiveNote.pinned),
+                  dirty: false,
+                }
+              : {
+                  id: null,
+                  title: '',
+                  content: '',
+                  color: 'default',
+                  pinned: false,
+                  dirty: false,
+                },
           studentLimit: sl,
           limitForm: {
             maxLessons: String(sl.maxLessons ?? 1),
@@ -684,6 +736,167 @@ export function appReducer(state, action) {
           searchQuery: action.payload,
         },
       };
+
+    // --- ADMIN NOTES (STRICTLY ADMIN-ONLY TEXT NOTES) ---
+    case 'ADMIN_NOTE_SELECT': {
+      const note = action.payload;
+      if (!note) return state;
+      return {
+        ...state,
+        adminDashboard: {
+          ...state.adminDashboard,
+          activeNoteId: note.id,
+          mobileNoteView: 'editor',
+          noteEditor: {
+            id: note.id,
+            title: note.title || '',
+            content: note.content || '',
+            color: note.color || 'default',
+            pinned: Boolean(note.pinned),
+            dirty: false,
+          },
+        },
+      };
+    }
+
+    case 'ADMIN_NOTE_NEW':
+      return {
+        ...state,
+        adminDashboard: {
+          ...state.adminDashboard,
+          activeNoteId: 'new',
+          mobileNoteView: 'editor',
+          noteEditor: {
+            id: null,
+            title: '',
+            content: '',
+            color: 'amber',
+            pinned: false,
+            dirty: false,
+          },
+        },
+      };
+
+    case 'ADMIN_NOTE_BACK_LIST':
+      return {
+        ...state,
+        adminDashboard: {
+          ...state.adminDashboard,
+          mobileNoteView: 'list',
+        },
+      };
+
+    case 'ADMIN_NOTE_UPDATE_FIELD':
+      return {
+        ...state,
+        adminDashboard: {
+          ...state.adminDashboard,
+          noteEditor: {
+            ...state.adminDashboard.noteEditor,
+            [action.payload.field]: action.payload.value,
+            dirty: true,
+          },
+        },
+      };
+
+    case 'ADMIN_NOTE_APPEND_LINE': {
+      const prefix = String(action.payload || '');
+      const cur = state.adminDashboard.noteEditor?.content || '';
+      const sep = cur && !cur.endsWith('\n') ? '\n' : '';
+      return {
+        ...state,
+        adminDashboard: {
+          ...state.adminDashboard,
+          noteEditor: {
+            ...state.adminDashboard.noteEditor,
+            content: `${cur}${sep}${prefix}`,
+            dirty: true,
+          },
+        },
+      };
+    }
+
+    case 'ADMIN_NOTE_SAVE_START':
+      return {
+        ...state,
+        adminDashboard: {
+          ...state.adminDashboard,
+          savingNote: true,
+        },
+      };
+
+    case 'ADMIN_NOTE_SAVED': {
+      const saved = action.payload;
+      if (!saved) {
+        return {
+          ...state,
+          adminDashboard: { ...state.adminDashboard, savingNote: false },
+        };
+      }
+      const existing = state.adminDashboard.notes || [];
+      const merged = [saved, ...existing.filter((n) => n.id !== saved.id)].sort((a, b) => {
+        if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+        return new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0);
+      });
+      return {
+        ...state,
+        adminDashboard: {
+          ...state.adminDashboard,
+          savingNote: false,
+          notes: merged,
+          activeNoteId: saved.id,
+          noteEditor: {
+            id: saved.id,
+            title: saved.title || '',
+            content: saved.content || '',
+            color: saved.color || 'default',
+            pinned: Boolean(saved.pinned),
+            dirty: false,
+          },
+        },
+      };
+    }
+
+    case 'ADMIN_NOTE_SAVE_END':
+      return {
+        ...state,
+        adminDashboard: {
+          ...state.adminDashboard,
+          savingNote: false,
+        },
+      };
+
+    case 'ADMIN_NOTE_DELETED': {
+      const deletedId = action.payload;
+      const remaining = (state.adminDashboard.notes || []).filter((n) => n.id !== deletedId);
+      const nextNote = remaining[0] || null;
+      return {
+        ...state,
+        adminDashboard: {
+          ...state.adminDashboard,
+          notes: remaining,
+          mobileNoteView: 'list',
+          activeNoteId: nextNote?.id || null,
+          noteEditor: nextNote
+            ? {
+                id: nextNote.id,
+                title: nextNote.title || '',
+                content: nextNote.content || '',
+                color: nextNote.color || 'default',
+                pinned: Boolean(nextNote.pinned),
+                dirty: false,
+              }
+            : {
+                id: null,
+                title: '',
+                content: '',
+                color: 'default',
+                pinned: false,
+                dirty: false,
+              },
+        },
+      };
+    }
 
     case 'ADMIN_USER_ROLE_UPDATED': {
       const updatedUser = action.payload;

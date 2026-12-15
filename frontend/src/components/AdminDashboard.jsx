@@ -25,9 +25,11 @@ import {
   Check,
   Play,
   Sparkles,
+  StickyNote,
 } from 'lucide-react';
 import { useAppContext } from '../reducer/appReducer.js';
 import { GoogleIcon } from './AuthForm.jsx';
+import AdminNotesPanel from './AdminNotesPanel.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -73,6 +75,7 @@ export default function AdminDashboard({ onOpenLesson }) {
     createLibraryForm,
     editingLessonId,
     lessonEditForm,
+    notes = [],
   } = adminDashboard;
 
   const fetchAdminOverview = async () => {
@@ -116,32 +119,29 @@ export default function AdminDashboard({ onOpenLesson }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [editingLessonId, editingUserLimitId, dispatch]);
 
-  const handleToggleUserRole = async (targetUser) => {
+  const handleToggleUserRole = (targetUser) => {
     const newRole = targetUser.role === 'admin' ? 'student' : 'admin';
-    try {
-      const res = await fetch(`${API_BASE}/api/admin/users/${targetUser.id}/role`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${auth.token}`,
-        },
-        body: JSON.stringify({ role: newRole }),
-      });
-      const data = await parseJsonSafe(res);
-      if (res.ok && data.user) {
-        dispatch({ type: 'ADMIN_USER_ROLE_UPDATED', payload: data.user });
-      } else {
-        dispatch({
-          type: 'SET_NOTIFICATION',
-          payload: { type: 'error', message: data.error || 'Failed to update user role.' },
-        });
-      }
-    } catch (err) {
-      dispatch({
-        type: 'SET_NOTIFICATION',
-        payload: { type: 'error', message: 'Network error while updating user role.' },
-      });
-    }
+    const nextLabel = newRole === 'admin' ? 'Admin' : 'Student';
+    dispatch({
+      type: 'OPEN_CONFIRM_DIALOG',
+      payload: {
+        variant: 'warning',
+        title: `Set ${targetUser.username} as ${nextLabel}?`,
+        message:
+          newRole === 'admin'
+            ? 'This user will gain full Admin access (managing users, lessons, and private Admin Notes).'
+            : 'This account will be changed to Student access only.',
+        khmerMessage:
+          newRole === 'admin'
+            ? 'អ្នកប្រើប្រាស់នេះនឹងទទួលបានសិទ្ធិជា Admin ពេញលេញ។'
+            : 'គណនីនេះនឹងត្រូវប្តូរទៅជាសិស្សធម្មតា (Student) វិញ។',
+        targetLabel: `${targetUser.username} (${targetUser.email}) → ${nextLabel}`,
+        confirmText: `Yes, Set ${nextLabel}`,
+        cancelText: 'Cancel',
+        actionType: 'admin_toggle_role',
+        payload: { id: targetUser.id, username: targetUser.username, role: newRole },
+      },
+    });
   };
 
   const handleDeleteUser = (userId, username) => {
@@ -153,7 +153,7 @@ export default function AdminDashboard({ onOpenLesson }) {
         message: 'This will permanently delete this account and all personal lessons created by this user.',
         khmerMessage: 'គណនីអ្នកប្រើប្រាស់នេះ និងមេរៀនផ្ទាល់ខ្លួនរបស់គាត់នឹងត្រូវបានលុបជាអចិន្ត្រៃយ៍។',
         targetLabel: username,
-        confirmText: 'Delete User',
+        confirmText: 'Yes, Delete User',
         cancelText: 'Cancel',
         actionType: 'delete_admin_user',
         payload: { id: userId, username },
@@ -170,7 +170,7 @@ export default function AdminDashboard({ onOpenLesson }) {
         message: 'This lesson, its sentences, vocabulary, and grammar notes will be removed permanently.',
         khmerMessage: 'មេរៀន ប្រយោគ ពាក្យសព្ទ និងវេយ្យាករណ៍ទាំងអស់នៃវីដេអូនេះនឹងត្រូវបានលុបជាអចិន្ត្រៃយ៍។',
         targetLabel: title,
-        confirmText: 'Delete Lesson',
+        confirmText: 'Yes, Delete Lesson',
         cancelText: 'Cancel',
         actionType: 'delete_admin_lesson',
         payload: { id: lessonId, title },
@@ -220,6 +220,25 @@ export default function AdminDashboard({ onOpenLesson }) {
   };
 
   const handleSaveUserCustomLimit = async (userId, resetToDefault = false) => {
+    if (resetToDefault) {
+      const targetUser = users.find((u) => u.id === userId);
+      dispatch({
+        type: 'OPEN_CONFIRM_DIALOG',
+        payload: {
+          variant: 'warning',
+          title: 'Reset to Global Default Limit?',
+          message: 'Remove this student’s custom limit and restore the global student limit.',
+          khmerMessage: 'លុបការកំណត់ពិសេស ហើយប្រើដែនកំណត់ស្តង់ដារឡើងវិញ?',
+          targetLabel: targetUser ? `${targetUser.username} (${targetUser.email})` : 'Student',
+          confirmText: 'Yes, Reset Limit',
+          cancelText: 'Cancel',
+          actionType: 'admin_reset_custom_limit',
+          payload: { id: userId },
+        },
+      });
+      return;
+    }
+
     try {
       const res = await fetch(`${API_BASE}/api/admin/users/${userId}/limit`, {
         method: 'PATCH',
@@ -228,8 +247,8 @@ export default function AdminDashboard({ onOpenLesson }) {
           Authorization: `Bearer ${auth.token}`,
         },
         body: JSON.stringify({
-          customLimitMax: resetToDefault ? null : userLimitForm.maxLessons,
-          customLimitDays: resetToDefault ? null : userLimitForm.windowDays,
+          customLimitMax: userLimitForm.maxLessons,
+          customLimitDays: userLimitForm.windowDays,
         }),
       });
       const data = await parseJsonSafe(res);
@@ -239,9 +258,7 @@ export default function AdminDashboard({ onOpenLesson }) {
           type: 'SET_NOTIFICATION',
           payload: {
             type: 'success',
-            message: resetToDefault
-              ? `Reset ${data.user.username} to default student limit.`
-              : `Updated custom YouTube limit for ${data.user.username}.`,
+            message: `Updated custom YouTube limit for ${data.user.username}.`,
           },
         });
       } else {
@@ -258,33 +275,21 @@ export default function AdminDashboard({ onOpenLesson }) {
     }
   };
 
-  const handleResetUserQuota = async (targetUser) => {
-    try {
-      const res = await fetch(`${API_BASE}/api/admin/users/${targetUser.id}/limit`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${auth.token}`,
-        },
-        body: JSON.stringify({ resetQuota: true }),
-      });
-      const data = await parseJsonSafe(res);
-      if (res.ok && data.user) {
-        dispatch({ type: 'ADMIN_USER_LIMIT_UPDATED', payload: data.user });
-        dispatch({
-          type: 'SET_NOTIFICATION',
-          payload: {
-            type: 'success',
-            message: `Reset YouTube link cooldown for ${targetUser.username}.`,
-          },
-        });
-      }
-    } catch {
-      dispatch({
-        type: 'SET_NOTIFICATION',
-        payload: { type: 'error', message: 'Network error resetting quota.' },
-      });
-    }
+  const handleResetUserQuota = (targetUser) => {
+    dispatch({
+      type: 'OPEN_CONFIRM_DIALOG',
+      payload: {
+        variant: 'warning',
+        title: 'Reset Student Cooldown?',
+        message: 'Clear this student’s current YouTube link cooldown so they can add a new video right away.',
+        khmerMessage: 'តើអ្នកចង់កំណត់កូតាវីដេអូ YouTube របស់សិស្សនេះឡើងវិញមែនទេ?',
+        targetLabel: `${targetUser.username} (${targetUser.email})`,
+        confirmText: 'Yes, Reset Quota',
+        cancelText: 'Cancel',
+        actionType: 'admin_reset_quota',
+        payload: { id: targetUser.id, username: targetUser.username },
+      },
+    });
   };
 
   const handleAdminCreateLesson = async (e) => {
@@ -432,6 +437,13 @@ export default function AdminDashboard({ onOpenLesson }) {
       l.video_id.toLowerCase().includes(q) ||
       (l.creator_name && l.creator_name.toLowerCase().includes(q)) ||
       (l.creator_email && l.creator_email.toLowerCase().includes(q))
+  );
+
+  const filteredNotes = notes.filter(
+    (n) =>
+      !q ||
+      (n.title && n.title.toLowerCase().includes(q)) ||
+      (n.content && n.content.toLowerCase().includes(q))
   );
 
   return (
@@ -826,11 +838,11 @@ export default function AdminDashboard({ onOpenLesson }) {
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         {/* Top Bar */}
         <div className="p-3.5 sm:p-4 sm:px-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="grid grid-cols-2 sm:flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-full sm:w-fit">
+          <div className="grid grid-cols-3 sm:flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-full sm:w-fit">
             <button
               type="button"
               onClick={() => dispatch({ type: 'ADMIN_SET_TAB', payload: 'users' })}
-              className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === 'users'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -841,13 +853,25 @@ export default function AdminDashboard({ onOpenLesson }) {
             <button
               type="button"
               onClick={() => dispatch({ type: 'ADMIN_SET_TAB', payload: 'lessons' })}
-              className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === 'lessons'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Lessons ({lessons.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => dispatch({ type: 'ADMIN_SET_TAB', payload: 'notes' })}
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === 'notes'
+                  ? 'bg-white text-amber-600 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <StickyNote className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span>Notes ({notes.length})</span>
             </button>
           </div>
 
@@ -858,6 +882,8 @@ export default function AdminDashboard({ onOpenLesson }) {
               placeholder={
                 activeTab === 'users'
                   ? 'Search name, email, admin/student...'
+                  : activeTab === 'notes'
+                  ? 'Search admin notes...'
                   : 'Search lesson title, creator...'
               }
               value={searchQuery}
@@ -873,6 +899,8 @@ export default function AdminDashboard({ onOpenLesson }) {
             <Loader2 className="w-6 h-6 animate-spin text-[#2563EB]" />
             <span className="text-xs font-semibold">Loading platform data...</span>
           </div>
+        ) : activeTab === 'notes' ? (
+          <AdminNotesPanel filteredNotes={filteredNotes} />
         ) : activeTab === 'users' ? (
           /* USERS MANAGEMENT (MOBILE CARDS + DESKTOP TABLE) */
           <>

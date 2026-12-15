@@ -144,7 +144,7 @@ function AllLessonsLibrary({ onOpenLesson, onPrefetchLesson }) {
         message: 'This video lesson will be permanently removed from All Lessons for all students.',
         khmerMessage: 'វីដេអូមេរៀននេះនឹងត្រូវបានលុបចេញជាអចិន្ត្រៃយ៍ពី All Lessons។',
         targetLabel: lesson.title,
-        confirmText: 'Delete Lesson',
+        confirmText: 'Yes, Delete Lesson',
         cancelText: 'Cancel',
         actionType: 'delete_admin_lesson',
         payload: { id: lesson.id, title: lesson.title },

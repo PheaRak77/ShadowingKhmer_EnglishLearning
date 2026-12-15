@@ -48,6 +48,7 @@ import {
   ShieldCheck,
   ArrowUp,
   AudioLines,
+  StickyNote,
 } from 'lucide-react';
 import { useAppContext } from './reducer/appReducer.js';
 import AllLessonsLibrary from './components/AllLessonsLibrary.jsx';
@@ -168,6 +169,7 @@ export default function App() {
     activeScreen,
     isMobileMenuOpen,
     library,
+    adminDashboard,
     lessonsList,
     studentQuota,
     lessonCache,
@@ -1068,7 +1070,7 @@ export default function App() {
         message: 'This personal lesson will be permanently removed from your saved list.',
         khmerMessage: 'មេរៀនផ្ទាល់ខ្លួននេះនឹងត្រូវបានលុបចេញពីបញ្ជី My Lessons របស់អ្នក។',
         targetLabel: lessonItem.title,
-        confirmText: 'Remove Lesson',
+        confirmText: 'Yes, Remove',
         cancelText: 'Cancel',
         actionType: 'delete_own_lesson',
         payload: { id: lessonItem.id, title: lessonItem.title },
@@ -1147,6 +1149,113 @@ export default function App() {
             payload: { type: 'error', message: data.error || 'Could not remove lesson.' },
           });
         }
+      } else if (dialog.actionType === 'admin_toggle_role') {
+        const { id, username, role } = dialog.payload || {};
+        const res = await fetch(`${API_BASE}/api/admin/users/${id}/role`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${auth.token}`,
+          },
+          body: JSON.stringify({ role }),
+        });
+        const data = await parseJsonSafe(res);
+        if (res.ok && data.user) {
+          dispatch({ type: 'ADMIN_USER_ROLE_UPDATED', payload: data.user });
+          dispatch({
+            type: 'SET_NOTIFICATION',
+            payload: {
+              type: 'success',
+              message: `Updated ${username} to ${role === 'admin' ? 'Admin' : 'Student'}.`,
+            },
+          });
+        } else {
+          dispatch({
+            type: 'SET_NOTIFICATION',
+            payload: { type: 'error', message: data.error || 'Failed to update user role.' },
+          });
+        }
+      } else if (dialog.actionType === 'admin_reset_quota') {
+        const { id, username } = dialog.payload || {};
+        const res = await fetch(`${API_BASE}/api/admin/users/${id}/limit`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${auth.token}`,
+          },
+          body: JSON.stringify({ resetQuota: true }),
+        });
+        const data = await parseJsonSafe(res);
+        if (res.ok && data.user) {
+          dispatch({ type: 'ADMIN_USER_LIMIT_UPDATED', payload: data.user });
+          dispatch({
+            type: 'SET_NOTIFICATION',
+            payload: {
+              type: 'success',
+              message: `Reset YouTube link cooldown for ${username}.`,
+            },
+          });
+        } else {
+          dispatch({
+            type: 'SET_NOTIFICATION',
+            payload: { type: 'error', message: data.error || 'Failed to reset cooldown.' },
+          });
+        }
+      } else if (dialog.actionType === 'admin_reset_custom_limit') {
+        const { id } = dialog.payload || {};
+        const res = await fetch(`${API_BASE}/api/admin/users/${id}/limit`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${auth.token}`,
+          },
+          body: JSON.stringify({ customLimitMax: null, customLimitDays: null }),
+        });
+        const data = await parseJsonSafe(res);
+        if (res.ok && data.user) {
+          dispatch({ type: 'ADMIN_USER_LIMIT_UPDATED', payload: data.user });
+          dispatch({
+            type: 'SET_NOTIFICATION',
+            payload: {
+              type: 'success',
+              message: `Reset ${data.user.username} to default student limit.`,
+            },
+          });
+        } else {
+          dispatch({
+            type: 'SET_NOTIFICATION',
+            payload: { type: 'error', message: data.error || 'Failed to reset custom limit.' },
+          });
+        }
+      } else if (dialog.actionType === 'delete_admin_note') {
+        const { id, title } = dialog.payload || {};
+        const res = await fetch(`${API_BASE}/api/admin/notes/${id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${auth.token}` },
+        });
+        if (res.ok) {
+          dispatch({ type: 'ADMIN_NOTE_DELETED', payload: id });
+          dispatch({
+            type: 'SET_NOTIFICATION',
+            payload: { type: 'success', message: `Deleted note "${title}".` },
+          });
+        } else {
+          const data = await parseJsonSafe(res);
+          dispatch({
+            type: 'SET_NOTIFICATION',
+            payload: { type: 'error', message: data.error || 'Could not delete note.' },
+          });
+        }
+      } else if (dialog.actionType === 'discard_admin_note_draft') {
+        dispatch({ type: 'ADMIN_NOTE_DELETED', payload: null });
+      } else if (dialog.actionType === 'user_logout') {
+        localStorage.removeItem('sk_user');
+        localStorage.removeItem('sk_token');
+        dispatch({ type: 'AUTH_LOGOUT' });
+      } else if (dialog.actionType === 'reset_grammar_quiz') {
+        dispatch({ type: 'GRAMMAR_COURSE_RESET_EXERCISES' });
+      } else if (dialog.actionType === 'reset_ipa_quiz') {
+        dispatch({ type: 'IPA_RESET_QUIZ' });
       }
     } catch {
       dispatch({
@@ -1518,9 +1627,19 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('sk_user');
-    localStorage.removeItem('sk_token');
-    dispatch({ type: 'AUTH_LOGOUT' });
+    dispatch({
+      type: 'OPEN_CONFIRM_DIALOG',
+      payload: {
+        variant: 'warning',
+        title: 'Sign Out of Account?',
+        message: 'Are you sure you want to sign out right now?',
+        khmerMessage: 'តើអ្នកពិតជាចង់ចាកចេញពីគណនីរបស់អ្នកមែនទេ?',
+        targetLabel: auth.user?.email || auth.user?.username || '',
+        confirmText: 'Yes, Sign Out',
+        cancelText: 'Cancel',
+        actionType: 'user_logout',
+      },
+    });
   };
 
   const isGuest = !auth.user || !auth.token;
@@ -1858,23 +1977,50 @@ export default function App() {
               </button>
 
               {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    dispatch({
-                      type: 'SET_ACTIVE_SCREEN',
-                      payload: activeScreen === 'admin' ? 'library' : 'admin',
-                    })
-                  }
-                  className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
-                    activeScreen === 'admin'
-                      ? 'bg-[#2563EB] text-white font-semibold shadow-sm'
-                      : 'font-semibold text-[#2563EB] hover:bg-blue-50'
-                  }`}
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span>Admin</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeScreen === 'admin' && adminDashboard?.activeTab !== 'notes') {
+                        dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' });
+                      } else {
+                        dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' });
+                        if (adminDashboard?.activeTab === 'notes') {
+                          dispatch({ type: 'ADMIN_SET_TAB', payload: 'users' });
+                        }
+                      }
+                    }}
+                    className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                      activeScreen === 'admin' && adminDashboard?.activeTab !== 'notes'
+                        ? 'bg-[#2563EB] text-white font-semibold shadow-sm'
+                        : 'font-semibold text-[#2563EB] hover:bg-blue-50'
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                    <span>Admin</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeScreen === 'admin' && adminDashboard?.activeTab === 'notes') {
+                        dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'library' });
+                      } else {
+                        dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' });
+                        dispatch({ type: 'ADMIN_SET_TAB', payload: 'notes' });
+                      }
+                    }}
+                    className={`px-2.5 xl:px-3 py-1.5 rounded-full inline-flex items-center gap-1 text-xs xl:text-[13px] transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                      activeScreen === 'admin' && adminDashboard?.activeTab === 'notes'
+                        ? 'bg-amber-500 text-white font-semibold shadow-sm'
+                        : 'font-semibold text-amber-600 hover:bg-amber-50'
+                    }`}
+                    title="Private Admin Text Notes (Hidden from students)"
+                  >
+                    <StickyNote className="w-3.5 h-3.5 shrink-0" />
+                    <span>Notes</span>
+                  </button>
+                </>
               )}
             </div>
           </nav>
@@ -2329,10 +2475,24 @@ export default function App() {
                       {
                         id: 'admin',
                         label: 'Admin',
-                        isActive: activeScreen === 'admin',
+                        isActive:
+                          activeScreen === 'admin' && adminDashboard?.activeTab !== 'notes',
                         onClick: () => {
                           dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
                           dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' });
+                          dispatch({ type: 'ADMIN_SET_TAB', payload: 'users' });
+                        },
+                      },
+                      {
+                        id: 'adminNotes',
+                        label: 'Admin Notes',
+                        meta: 'Private',
+                        isActive:
+                          activeScreen === 'admin' && adminDashboard?.activeTab === 'notes',
+                        onClick: () => {
+                          dispatch({ type: 'TOGGLE_MOBILE_MENU', payload: false });
+                          dispatch({ type: 'SET_ACTIVE_SCREEN', payload: 'admin' });
+                          dispatch({ type: 'ADMIN_SET_TAB', payload: 'notes' });
                         },
                       },
                     ]

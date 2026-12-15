@@ -13,6 +13,10 @@ router.patch('/users/:id/limit', AdminController.updateUserLimit);
 router.delete('/users/:id', AdminController.deleteUser);
 router.patch('/lessons/:id', AdminController.updateLessonMeta);
 router.delete('/lessons/:id', AdminController.deleteLesson);
+router.get('/notes', AdminController.getNotes);
+router.post('/notes', AdminController.createNote);
+router.patch('/notes/:id', AdminController.updateNote);
+router.delete('/notes/:id', AdminController.deleteNote);
 
 export default router;
 

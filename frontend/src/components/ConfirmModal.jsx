@@ -135,7 +135,7 @@ export default function ConfirmModal({ onConfirm }) {
                 <span>Processing...</span>
               </>
             ) : (
-              <span>{dialog.confirmText || 'Delete'}</span>
+              <span>{dialog.confirmText || 'Yes'}</span>
             )}
           </button>
         </div>

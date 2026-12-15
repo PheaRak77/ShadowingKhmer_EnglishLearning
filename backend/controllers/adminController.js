@@ -9,11 +9,12 @@ export const AdminController = {
   async getDashboardOverview(req, res) {
     try {
       await LessonModel.purgeExpiredStudentLessonsIfDue();
-      const [stats, rawUsers, lessons, studentLimit] = await Promise.all([
+      const [stats, rawUsers, lessons, studentLimit, notes] = await Promise.all([
         AdminModel.getPlatformStats(),
         AdminModel.getAllUsersWithActivity(),
         AdminModel.getAllLessonsWithCreator(),
         LimitModel.getGlobalStudentLimit(),
+        AdminModel.getAdminNotes(),
       ]);
 
       const users = await Promise.all(
@@ -28,6 +29,7 @@ export const AdminController = {
         users,
         lessons,
         studentLimit,
+        notes,
       });
     } catch (err) {
       console.error('Admin overview error:', err);
@@ -186,6 +188,75 @@ export const AdminController = {
     } catch (err) {
       console.error('Admin delete lesson error:', err);
       return res.status(500).json({ error: 'Failed to delete lesson.' });
+    }
+  },
+
+  // GET /api/admin/notes
+  async getNotes(req, res) {
+    try {
+      const notes = await AdminModel.getAdminNotes();
+      return res.json({ notes });
+    } catch (err) {
+      console.error('Admin get notes error:', err);
+      return res.status(500).json({ error: 'Failed to load admin notes.' });
+    }
+  },
+
+  // POST /api/admin/notes
+  async createNote(req, res) {
+    try {
+      const note = await AdminModel.createAdminNote({
+        userId: req.user.id,
+        title: req.body?.title || '',
+        content: req.body?.content || '',
+        color: req.body?.color || 'default',
+        pinned: Boolean(req.body?.pinned),
+      });
+      return res.status(201).json({ note });
+    } catch (err) {
+      console.error('Admin create note error:', err);
+      return res.status(500).json({ error: 'Failed to create admin note.' });
+    }
+  },
+
+  // PATCH /api/admin/notes/:id
+  async updateNote(req, res) {
+    try {
+      const noteId = parseInt(req.params.id, 10);
+      if (Number.isNaN(noteId)) {
+        return res.status(400).json({ error: 'Invalid note ID.' });
+      }
+      const note = await AdminModel.updateAdminNote(noteId, {
+        title: req.body?.title,
+        content: req.body?.content,
+        color: req.body?.color,
+        pinned: req.body?.pinned,
+      });
+      if (!note) {
+        return res.status(404).json({ error: 'Note not found or no fields provided.' });
+      }
+      return res.json({ note });
+    } catch (err) {
+      console.error('Admin update note error:', err);
+      return res.status(500).json({ error: 'Failed to update admin note.' });
+    }
+  },
+
+  // DELETE /api/admin/notes/:id
+  async deleteNote(req, res) {
+    try {
+      const noteId = parseInt(req.params.id, 10);
+      if (Number.isNaN(noteId)) {
+        return res.status(400).json({ error: 'Invalid note ID.' });
+      }
+      const deleted = await AdminModel.deleteAdminNote(noteId);
+      if (!deleted) {
+        return res.status(404).json({ error: 'Note not found.' });
+      }
+      return res.json({ deletedNoteId: deleted.id });
+    } catch (err) {
+      console.error('Admin delete note error:', err);
+      return res.status(500).json({ error: 'Failed to delete admin note.' });
     }
   },
 };

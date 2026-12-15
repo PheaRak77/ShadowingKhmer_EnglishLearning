@@ -122,6 +122,17 @@ export async function ensureSchemaUpToDate() {
           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
 
+      CREATE TABLE IF NOT EXISTS admin_notes (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+          title TEXT NOT NULL DEFAULT '',
+          content TEXT NOT NULL DEFAULT '',
+          color VARCHAR(24) NOT NULL DEFAULT 'default',
+          pinned BOOLEAN NOT NULL DEFAULT FALSE,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+
       ALTER TABLE lessons ADD COLUMN IF NOT EXISTS is_public BOOLEAN DEFAULT FALSE NOT NULL;
       ALTER TABLE lessons ADD COLUMN IF NOT EXISTS cefr_level VARCHAR(10) DEFAULT 'A2' NOT NULL;
       ALTER TABLE lessons ADD COLUMN IF NOT EXISTS tags TEXT DEFAULT 'Daily Conversation' NOT NULL;
@@ -148,6 +159,7 @@ export async function ensureSchemaUpToDate() {
       CREATE INDEX IF NOT EXISTS idx_lessons_public_created ON lessons (is_public, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_study_history_user_time ON student_study_history (user_id, last_studied_at DESC);
       CREATE INDEX IF NOT EXISTS idx_usage_logs_user_time ON lesson_usage_logs (user_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_admin_notes_pinned_updated ON admin_notes (pinned DESC, updated_at DESC);
     `);
 
     // Ensure default Boss Admin account from backend/.env exists in PostgreSQL

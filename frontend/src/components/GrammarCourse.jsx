@@ -743,7 +743,21 @@ export default function GrammarCourse({ onSpeak }) {
               {answeredCount > 0 && (
                 <button
                   type="button"
-                  onClick={() => dispatch({ type: 'GRAMMAR_COURSE_RESET_EXERCISES' })}
+                  onClick={() =>
+                    dispatch({
+                      type: 'OPEN_CONFIRM_DIALOG',
+                      payload: {
+                        variant: 'warning',
+                        title: 'Reset Practice Exercises?',
+                        message: 'Clear your current exercise answers and try again?',
+                        khmerMessage: 'តើអ្នកចង់លុបចម្លើយលំហាត់ ហើយធ្វើឡើងវិញមែនទេ?',
+                        targetLabel: activeLesson.title,
+                        confirmText: 'Yes, Reset',
+                        cancelText: 'Cancel',
+                        actionType: 'reset_grammar_quiz',
+                      },
+                    })
+                  }
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-600 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
